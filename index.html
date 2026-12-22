@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>F1 24 Telemetry</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--app:#2a2d35;--panel:#15171d;--bar:#38445a;--rib:#eef2f8;--tab:#cfdcee;--ink:#e3e9f2;--dim:#9aa4b3;--grn:#33d17a;--yel:#f2d33a;--red:#ff4a4a;--pur:#b44cff;--blu:#3aa0ff;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--app:#2a2d35}}
+:root[data-theme="dark"]{--app:#2a2d35}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--app);color:var(--ink);font:12px 'Segoe UI',Tahoma,Arial,sans-serif;overflow:hidden}
+.num{font-family:'Segoe UI','Arial Narrow',sans-serif;font-variant-numeric:tabular-nums}
+.app{display:flex;flex-direction:column;height:100%}
+.tabs{background:var(--tab);color:#1b2a3f;display:flex;align-items:center;gap:8px;padding:3px 8px}
+.tabs b{font-weight:600}.tabs .sp{flex:1}
+.pill{padding:1px 10px;border-radius:10px;font-weight:600;background:#c0c9d6}
+.pill.ok{background:#8fe0b0}.pill.wait{background:#f3dc8a}.pill.bad{background:#f0a0a0}.pill.demo{background:#c9b1f0}
+.rib{background:var(--rib);color:#1b2a3f;display:flex;overflow-x:auto;border-bottom:1px solid #9aa9bf}
+.grp{display:flex;flex-direction:column;padding:2px 4px 0;border-right:1px solid #c3cddc}
+.btns{display:flex;flex:1}
+.rb{width:62px;border:0;background:none;color:#1b2a3f;font:inherit;font-size:10px;text-align:center;padding:2px 1px;cursor:pointer;line-height:1.1;border-radius:3px}
+.rb:hover{background:#d6e1f2}.rb:focus-visible{outline:2px solid #2a6fd6}.rb[aria-pressed="true"]{background:#c4d6f1;box-shadow:inset 0 0 0 1px #6f93c9}
+.rb svg{display:block;margin:0 auto 2px}
+.gl{text-align:center;font-size:10px;color:#4a5a73;padding:1px 0 2px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:31% 1fr 33%;gap:3px;padding:3px}
+.col{display:grid;gap:3px;min-height:0;min-width:0}
+.c1{grid-template-rows:27% 31% 1fr}.c2{grid-template-rows:repeat(3,1fr)}.c3{grid-template-rows:57% 1fr}
+.pane{display:flex;flex-direction:column;background:var(--panel);border:1px solid #0a0c10;min-height:0;min-width:0}
+.tt{background:var(--bar);font-size:11px;padding:1px 6px;display:flex;justify-content:space-between;color:#dfe7f3;flex:none}
+.bd{flex:1;position:relative;min-height:0;overflow:auto}
+.bd canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sub{position:absolute;left:4px;top:3px;font-size:10px;color:#cfd8e6;background:rgba(40,55,75,.85);padding:0 4px;z-index:2}
+.leg{position:absolute;left:46px;top:6px;z-index:2;background:rgba(18,32,44,.9);border:1px solid #3a4d5f;padding:3px 7px;font-size:11px}
+.leg label{display:flex;align-items:center;gap:5px;cursor:pointer;line-height:1.5}
+.leg input{margin:0;accent-color:#2fbf71}.leg .v{margin-left:auto;padding-left:10px;color:#e3e9f2;font-variant-numeric:tabular-nums}
+.tyg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;height:100%}
+.ty{border-radius:3px;padding:3px 6px;background:#1d3b57;color:#eaf2fb;display:flex;flex-direction:column;justify-content:space-between;font-size:10.5px}
+.ty.ok{background:#17572f}.ty.hot{background:#7a4a0a}.ty.vh{background:#7f1d1d}
+.ty .r{display:flex;justify-content:space-between}.ty b{font-size:19px;font-weight:600;line-height:1}
+.ty .w{height:5px;background:rgba(0,0,0,.35);border-radius:3px;overflow:hidden}.ty .w i{display:block;height:100%;background:#e8eef6}
+.cl{display:flex;flex-direction:column;gap:6px;padding:8px 10px}
+.leds{display:flex;gap:4px}.leds i{flex:1;height:11px;border-radius:6px;background:#222a36}
+.leds i.g.on{background:var(--grn)}.leds i.r.on{background:var(--red)}.leds i.b.on{background:var(--blu)}
+.r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gear{font-size:76px;font-weight:700;line-height:.85;min-width:56px;text-align:center}
+#spd{font-size:40px;font-weight:600;line-height:1}
+.u{color:var(--dim);font-size:11px}
+.badge{padding:2px 10px;border-radius:12px;border:1.5px solid #3a4658;color:var(--dim);font-weight:600;text-align:center}
+.badge.on{border-color:var(--grn);color:#08150d;background:var(--grn)}.badge.av{border-color:var(--grn);color:var(--grn)}
+.lt{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;align-items:baseline}
+.lt span:nth-child(odd){color:var(--dim)}.lt b{font-weight:600;font-size:15px;text-align:right}
+#dl{font-size:28px;font-weight:700;text-align:right;line-height:1}
+.secs{display:flex;gap:4px}.sec{flex:1;height:12px;border-radius:6px;background:#2a3342}
+.sec.cur{background:#4b5c75}.sec.n{background:#e8eef6}.sec.p{background:var(--pur)}.sec.y{background:var(--yel)}
+.bar{height:9px;background:#222a36;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--blu)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.comp{display:inline-block;width:18px;height:18px;border-radius:50%;border:3px solid;text-align:center;line-height:12px;font-size:10px;font-weight:700;margin-right:5px;vertical-align:middle}
+.cd{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;padding:8px 10px;align-content:start}
+#car{width:88px;flex:none}#car [data-k]{stroke:#fff;stroke-width:1.2;fill:#3a4250}#car .ln{fill:none;stroke:#fff;stroke-width:1.2}#car .ck{fill:#000;stroke:#fff;stroke-width:1.2}
+.dmg{grid-column:1/-1;display:flex;gap:12px;align-items:flex-start}#dmgl{display:grid;grid-template-columns:auto auto;gap:3px 10px;align-content:start}#dmgl i{width:9px;height:9px;display:inline-block;margin-right:5px;border-radius:2px}
+.flag{padding:1px 10px;border-radius:10px;font-weight:700}.flag:empty{display:none}.flag.g{background:#33d17a;color:#08150d}.flag.y{background:#f2d33a;color:#1b1400}.flag.b{background:#3aa0ff;color:#04111f}.flag.r{background:#ff4a4a;color:#1a0000}.flag.n{background:#c0c9d6}.flag.c{background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/10px 10px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+#glow{position:fixed;inset:0;pointer-events:none;z-index:50;display:none;box-shadow:inset 0 0 0 6px var(--g),inset 0 0 70px var(--g)}#glow.y,#glow.b,#glow.r{display:block;animation:glow 1.1s ease-in-out infinite alternate}#glow.y{--g:#f2d33a}#glow.b{--g:#3aa0ff}#glow.r{--g:#ff4a4a}
+@keyframes glow{from{opacity:.6}to{opacity:1}}@media (prefers-reduced-motion:reduce){#glow{animation:none!important}}
+#setup{max-width:560px;background:var(--panel);color:var(--ink);border:1px solid #55627a;border-radius:6px;padding:16px 20px;line-height:1.45;font-size:13px}#setup::backdrop{background:rgba(0,0,0,.6)}#setup h2{margin:0 0 8px;font-size:17px}#setup a{color:var(--blu)}#setup li{margin-bottom:6px}#setup code{background:#1c1f27;padding:1px 4px}.sbtn{display:flex;gap:8px;justify-content:flex-end}
+.cd .bar{height:7px}.cd .l{color:var(--dim)}.cd .t{grid-column:1/-1;color:#cfd8e6;font-weight:600;margin-top:3px}
+.stat{background:var(--rib);color:#1b2a3f;display:flex;align-items:center;gap:12px;padding:2px 8px;border-top:1px solid #9aa9bf;font-size:11px}
+.stat .sp{flex:1}
+main[hidden]{display:none}
+#m2{grid-template-columns:43% 1fr}.r3{grid-template-rows:27% 38% 1fr}#m3{grid-template-columns:30% 1fr 36%}#m4{grid-template-columns:42% 1fr}#m5{grid-template-columns:1fr 34%}
+#e_log{padding:8px 12px;font-size:14px}#e_log .m{margin-bottom:9px;line-height:1.4}#e_log b{display:block;font-size:11px;color:var(--grn)}#e_log .you b{color:var(--blu)}#e_log i{display:block;font-size:10px;color:var(--dim);font-style:normal}
+#e_form{display:flex;gap:6px;padding:6px 8px;flex:none}#e_form input{flex:1;background:#1c1f27;color:var(--ink);border:1px solid #55627a;border-radius:4px;padding:7px 9px;font:inherit;font-size:14px}
+.eb{background:#2b3947;color:var(--ink);border:1px solid #55627a;border-radius:4px;padding:7px 10px;font:inherit;cursor:pointer}.eb:hover{background:#38485a}.eb:disabled{opacity:.5}.eb[aria-pressed="true"]{background:#17572f}.eb:focus-visible,#e_form input:focus-visible{outline:2px solid var(--blu)}
+#e_quick{display:flex;flex-wrap:wrap;gap:6px}.es{padding:10px 12px;display:flex;flex-direction:column;gap:10px;line-height:1.4}
+.st{display:flex;align-items:center;gap:6px;padding:1px 8px;font-size:10.5px}.st>span{width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st>div{flex:1;display:flex;height:15px;background:#1c1f27}
+.st i{font-style:normal;height:100%;color:#0b0f14;font-weight:700;text-align:center;overflow:hidden;border-right:2px solid #15171d;line-height:15px}.st i.plan{opacity:.55}
+.tb{border:0;background:none;color:#1b2a3f;font:inherit;font-weight:600;padding:3px 14px;border-radius:4px 4px 0 0;cursor:pointer}.tb[aria-pressed="true"]{background:var(--rib)}.tb:hover{background:#dfe8f4}.tb:focus-visible{outline:2px solid #2a6fd6}
+.call{padding:10px 12px}.call b{display:block;font-size:22px;margin-bottom:4px}.call p{margin:4px 0;line-height:1.4}
+.kinds{display:flex;gap:4px;padding:6px 8px}.kinds div{flex:1;background:#1c1f27;padding:4px 6px}.kinds b{display:block;font-size:15px}.kinds .g{color:var(--grn)}.kinds .l{color:var(--red)}
+.tips{margin:0;padding:2px 10px 8px 26px;line-height:1.4}.tips li{margin-bottom:5px}.r2{grid-template-rows:58% 1fr}
+.cmp{width:100%;border-collapse:collapse;font-size:11px}.cmp th{position:sticky;top:0;background:var(--bar);font-weight:600}
+.cmp th,.cmp td{padding:2px 6px;text-align:right;white-space:nowrap}.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp tr:nth-child(even){background:#1c1f27}.cmp .g{color:var(--grn)}.cmp .l{color:var(--red)}
+.tt select{background:#15171d;color:var(--ink);border:1px solid #55627a;font:inherit;font-size:11px}
+.msg{padding:10px;color:var(--dim)}
+#wx{display:flex;flex-direction:column;height:100%;padding:6px;gap:4px}.fc{flex:1;display:flex;gap:4px;min-height:0;overflow-x:auto}
+.fc>div{flex:1 0 58px;display:flex;flex-direction:column;align-items:center;font-size:10.5px;background:#1c1f27;padding:3px;text-align:center}
+.fc .rn{flex:1;width:60%;display:flex;align-items:flex-end;min-height:12px}.fc .rn i{display:block;width:100%;background:var(--blu)}
+@media (max-width:900px){body{overflow:auto}.tabs{flex-wrap:wrap}.tabs .sp{flex-basis:100%;height:0}.rib{max-width:100vw}.app{height:auto;min-height:100%}main{display:block}.col{display:block}.pane{height:260px;margin-bottom:3px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="tabs"><b>F1 24 Telemetry</b><button class="tb" id="b_v1">Driver</button><button class="tb" id="b_v2">Compare</button><button class="tb" id="b_v3">Weather</button><button class="tb" id="b_v4">Strategy</button><button class="tb" id="b_v5">Engineer</button><span class="sp"></span><span id="sess" class="num"></span><span class="flag" id="flag" aria-live="polite"></span><span class="pill" id="pill">Starting</span></div><div id="glow" aria-hidden="true"></div>
+ <div class="rib" id="rib"></div>
+ <main id="m1">
+  <div class="col c1">
+   <section class="pane"><div class="tt"><span>Tyres and Brakes</span><span class="u">surface / inner / brake / pressure</span></div><div class="bd"><div class="tyg" id="tyg"></div></div></section>
+   <section class="pane"><div class="tt"><span>G-G Diagram</span><span class="u">colored by speed</span></div><div class="bd"><div class="sub">gLat , gLong</div><canvas id="gg"></canvas></div></section>
+   <section class="pane"><div class="tt"><span>Line Graph</span><span class="u">ERS deployment</span></div><div class="bd"><div class="leg" id="legE"></div><canvas id="gE"></canvas></div></section>
+  </div>
+  <div class="col c2">
+   <section class="pane"><div class="tt"><span>Line Graph</span><span class="u">inputs</span></div><div class="bd"><div class="leg" id="legA"></div><canvas id="gA"></canvas></div></section>
+   <section class="pane"><div class="tt"><span>Line Graph</span><span class="u">powertrain</span></div><div class="bd"><div class="leg" id="legB"></div><canvas id="gB"></canvas></div></section>
+   <section class="pane"><div class="tt"><span>Line Graph</span><span class="u">tyre surface temperature</span></div><div class="bd"><div class="leg" id="legC"></div><canvas id="gC"></canvas></div></section>
+  </div>
+  <div class="col c3">
+   <section class="pane"><div class="tt"><span>Driver Display</span><span id="posn">P-</span></div><div class="bd"><div class="cl">
+    <div class="leds" id="leds"></div>
+    <div class="r1"><div id="gear" class="num">N</div><div style="flex:1"><span id="spd" class="num">0</span> <span class="u">km/h</span><div class="u"><span id="rpm">0</span> rpm</div></div><div><div class="badge" id="drs">DRS</div></div></div>
+    <div class="lt num"><span>Delta to best</span><b id="dl">--</b><span>Lap <span id="lapn">-</span></span><b id="cur">--</b><span>Last</span><b id="last">--</b><span>Best</span><b id="best">--</b></div>
+    <div class="secs"><i class="sec" id="s0"></i><i class="sec" id="s1"></i><i class="sec" id="s2"></i></div>
+    <div><div class="row"><span><i class="comp" id="comp"></i><span id="cage">--</span></span><span>ERS <b id="emode">--</b> <span id="ersp" class="num">--</span> · used <span id="ersu" class="num">--</span></span></div><div class="bar" style="margin-top:4px"><i id="ersb"></i></div></div>
+    <div class="row num"><span>Fuel <b id="fuel">--</b></span><span id="fl">--</span><span>Bias <b id="bias">--</b></span></div>
+   </div></div></section>
+   <section class="pane"><div class="tt"><span>Car and Session</span></div><div class="bd"><div class="cd" id="cd"></div></div></section>
+  </div>
+ </main>
+ <main id="m2" hidden>
+  <div class="col r2">
+   <section class="pane"><div class="tt"><span>Heat Map <span class="u" id="trk"></span></span><span id="mapk"></span></div><div class="bd"><canvas id="map"></canvas></div></section>
+   <section class="pane"><div class="tt"><span>Lap Trace</span><span id="trck"></span></div><div class="bd"><canvas id="trace"></canvas></div></section>
+  </div>
+  <div class="col r3">
+   <section class="pane"><div class="tt"><span>Drivers</span><span class="u">best laps</span></div><div class="bd" id="drv"></div></section>
+   <section class="pane"><div class="tt"><span>Section Times</span><label>Compare with <select id="rv"></select></label></div><div class="bd" id="cmp"></div></section>
+   <section class="pane"><div class="tt"><span>Strengths, Weaknesses and Where to Gain Time</span></div><div class="bd" id="adv"></div></section>
+  </div>
+ </main>
+ <main id="m3" hidden>
+  <div class="col r2">
+   <section class="pane"><div class="tt"><span>Rain Radar</span><span class="u">cloud shapes and direction not real</span></div><div class="bd"><canvas id="rad"></canvas></div></section>
+   <section class="pane"><div class="tt"><span>Conditions</span></div><div class="bd"><div class="cd num" id="cond" style="grid-template-columns:auto 1fr"></div></div></section>
+  </div>
+  <div class="col" style="grid-template-rows:45% 1fr">
+   <section class="pane"><div class="tt"><span>Pit Decision</span></div><div class="bd call" id="call" aria-live="polite"></div></section>
+   <section class="pane"><div class="tt"><span>Grip and Pace by Tyre</span></div><div class="bd" id="grip"></div></section>
+  </div>
+  <div class="col" style="grid-template-rows:1fr 1fr">
+   <section class="pane"><div class="tt"><span>Forecast</span></div><div class="bd"><div id="wx"></div></div></section>
+   <section class="pane"><div class="tt"><span>Tyre Life</span><span id="tyk"></span></div><div class="bd"><canvas id="ty"></canvas></div></section>
+  </div>
+ </main>
+ <main id="m4" hidden>
+  <div class="col" style="grid-template-rows:62% 1fr">
+   <section class="pane"><div class="tt"><span>Strategy Plan</span><span class="u">fastest way to the finish</span></div><div class="bd call" id="plan" aria-live="polite"></div></section>
+   <section class="pane"><div class="tt"><span>If You Pit Now, and Fuel</span></div><div class="bd"><div class="cd num" id="pitnow" style="grid-template-columns:auto 1fr"></div></div></section>
+  </div>
+  <div class="col" style="grid-template-rows:1fr 1fr">
+   <section class="pane"><div class="tt"><span>Rivals</span><span class="u">pace = last 3 clean laps against yours</span></div><div class="bd" id="riv"></div></section>
+   <section class="pane"><div class="tt"><span>Tyre Stints</span><span class="u">faded = your planned stints</span></div><div class="bd" id="stints" style="padding:4px 0"></div></section>
+  </div>
+ </main>
+ <main id="m5" hidden>
+  <div class="col">
+   <section class="pane"><div class="tt"><span>Race Engineer</span><span id="e_state" aria-live="polite"></span></div><div class="bd" id="e_log" role="log" aria-live="polite"></div>
+    <form id="e_form"><input id="e_q" aria-label="Your question" placeholder="Ask your engineer" autocomplete="off" maxlength="500"><button class="eb">Send</button></form></section>
+  </div>
+  <div class="col" style="grid-template-rows:auto 1fr">
+   <section class="pane"><div class="tt"><span>Quick Questions</span></div><div class="es"><div id="e_quick"><button type="button" class="eb">Should I pit?</button><button type="button" class="eb">Where do I rejoin?</button><button type="button" class="eb">Gaps</button><button type="button" class="eb">How are my tyres?</button><button type="button" class="eb">Fuel</button><button type="button" class="eb">Will it rain?</button><button type="button" class="eb">Where am I losing time?</button><button type="button" class="eb">Any damage?</button><button type="button" class="eb">Battery</button></div></div></section>
+   <section class="pane"><div class="tt"><span>Radio</span></div><div class="bd es"><label><input type="checkbox" id="e_say" checked> Speak answers out loud</label><label><input type="checkbox" id="e_auto" checked> Call me on the radio when something happens</label>
+    <div><button type="button" class="eb" id="e_mic" aria-pressed="false">Start listening</button></div><div id="e_heard" aria-live="polite"></div>
+    <div class="u">Voice typing is done by your browser. Chrome and Edge send the sound to Google or Microsoft to turn it into text. The answers are made on this PC.</div></div></section>
+  </div>
+ </main>
+ <dialog id="setup" aria-labelledby="setup_t"><h2 id="setup_t">Connect to your game</h2>
+  <p>The game sends telemetry only to the PC it runs on, so a small free program, the bridge, passes it to this page.</p>
+  <ol><li><a id="setup_dl" href="F1-Telemetry-Bridge-windows.zip" download>Download the bridge</a> for Windows, unzip it and run <b>F1 Telemetry Bridge.exe</b>. Allow it on private networks if Windows asks.</li>
+   <li>In F1 24: Settings, Telemetry Settings: UDP Telemetry <b>On</b>, IP <b>127.0.0.1</b>, port <b>20777</b>, format <b>2024</b>.</li>
+   <li>Reload this page. If the browser asks to let this site reach other apps or devices on your network, allow it. Use Chrome or Edge.</li>
+   <li>For the AI race engineer, install <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a> and run <code>ollama pull gemma3:4b</code>. Without it, the engineer still answers from your race data.</li></ol>
+  <p class="u">To watch on a phone or tablet, open the Wi-Fi address that the bridge prints when it starts.</p>
+  <form method="dialog" class="sbtn"><button class="eb" id="setup_demo" type="button">Try the demo</button><button class="eb">Close</button></form></dialog>
+ <div class="stat"><span id="stat">Starting</span><span class="sp"></span><span id="rate" class="num">0 Hz</span><span id="cnt" class="num">0 frames</span></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* ---------------- constants ---------------- */
+const CMP={16:['S','#ff4a4a'],17:['M','#f2d33a'],18:['H','#f2f2f2'],7:['I','#33d17a'],8:['W','#3aa0ff']};
+const ERSM=['None','Medium','Hotlap','Overtake'],MIX=['Lean','Standard','Rich','Max'],TC=['Off','Medium','Full'],WX=['Clear','Light cloud','Overcast','Light rain','Heavy rain','Storm'];
+const FMT=ms=>{if(!(ms>0))return'--';const m=Math.floor(ms/60000),s=(ms-m*60000)/1000;return m+':'+(s<10?'0':'')+s.toFixed(3)};
+const WN=['FL','FR','RL','RR'];
+/* ---------------- ribbon (every button does something) ---------------- */
+const IC={live:'<path d="M3 14h5l3-8 4 16 3-8h7" fill="none" stroke="#2fa86a" stroke-width="2.5"/>',demo:'<polyline points="3,20 9,10 14,16 20,5 25,12" fill="none" stroke="#7a3fd0" stroke-width="2.5"/>',pause:'<rect x="7" y="5" width="5" height="18" fill="#2a6fd6"/><rect x="16" y="5" width="5" height="18" fill="#2a6fd6"/>',clear:'<path d="M6 8h16M10 8V5h8v3M8 8l1 16h10l1-16" fill="none" stroke="#334" stroke-width="2"/>',save:'<rect x="4" y="4" width="20" height="20" rx="2" fill="#2a6fd6"/><rect x="8" y="4" width="11" height="7" fill="#fff"/><rect x="8" y="15" width="12" height="9" fill="#cfdcee"/>',win:'<circle cx="14" cy="14" r="10" fill="#fff" stroke="#334" stroke-width="2"/><path d="M14 8v6l4 3" fill="none" stroke="#d64040" stroke-width="2"/>',lap:'<polyline points="3,20 10,9 16,15 24,6" fill="none" stroke="#2a6fd6" stroke-width="2"/><polyline points="3,23 10,14 16,19 24,12" fill="none" stroke="#e0a020" stroke-width="2"/>'};
+const GR=[['Source',[['Live bridge','live','live'],['Demo lap','demo','demo']]],['Session',[['Pause view','pause','pause'],['Clear session','clear','clear'],['Export CSV','save','csv']]],['Time window',[['15 s','win','w15'],['30 s','win','w30'],['60 s','win','w60']]],['Lap',[['Reset best','lap','reset']]]];
+$('#rib').innerHTML=GR.map(g=>'<div class="grp"><div class="btns">'+g[1].map(b=>'<button class="rb" id="b_'+b[2]+'" aria-pressed="false"><svg width="28" height="28" viewBox="0 0 28 28">'+IC[b[1]]+'</svg>'+b[0]+'</button>').join('')+'</div><div class="gl">'+g[0]+'</div></div>').join('');
+function view(n){[1,2,3,4,5].forEach(i=>{$('#m'+i).hidden=i!==n;$('#b_v'+i).setAttribute('aria-pressed',i===n);});}
+$('#b_v1').onclick=()=>view(1);[2,3,4,5].forEach(i=>$('#b_v'+i).onclick=()=>{view(i);slow();});view(1);
+/* ---------------- state ---------------- */
+const H=[];let F=null,WIN=30,paused=false,pausedAt=0,mode='none',es=null,demoTimer=null,rateN=0,rateT=0,rate=0,total=0;
+const now=()=>performance.now()/1000;
+const L={lap:-1,inv:false,trace:[],best:Infinity,bestTrace:null,sb:[Infinity,Infinity,Infinity],s1:0,s2:0,delta:null};
+/* the circuit, all by 10 m of lap distance: o = layout from the fastest clean lap by any car (t = its time), p = pit lane, pts = your latest pass [x,z,speed] */
+const T={pts:[],track:null,o:null,t:Infinity,p:[],seg:[],key:'',dirty:false};
+/* shortcut: layouts are kept per browser, so a new browser learns each circuit again. Save them through the bridge if that gets annoying. */
+function loadTrack(f){T.track=f.track;T.key='layout_'+f.track+'_'+f.len;T.pts=[];T.dirty=false;const s=f.track>=0&&JSON.parse(localStorage.getItem(T.key))||{};T.o=s.o||null;T.t=s.t||Infinity;T.p=s.p||[];T.seg=T.o?segments(T.o):[];}
+function saveTrack(){if(!T.dirty||!(T.track>=0))return;T.dirty=false;const r=q=>q&&q.map(v=>Math.round(v*10)/10);try{localStorage.setItem(T.key,JSON.stringify({t:T.o?T.t:0,o:T.o&&T.o.map(r),p:Array.from(T.p,r)}));}catch(e){console.warn('Layout not saved',e);}}
+/* race data: C = per-car lap traces, R = latest all-car rows, TY = wear points of the current tyre set */
+let C={},R={cars:[],names:[],fc:[],me:0,best:{},sets:[]},UID=null,TY=[],HI={},FU=[],RADIO={near:{},said:{},was:null}; /* HI = lap times and tyre stints per car, FU = fuel at the start of each lap */
+const BIN=10,WEAR_LIMIT=70; /* BIN: metres per trace point. WEAR_LIMIT: % wear used for the pit advice, change to taste */
+function resetCars(){C={};TY=[];HI={};FU=[];RADIO={near:{},said:{},was:null};}
+const GG=[];
+function resetAll(){resetCars();UID=null;T.track=null;T.o=null;T.t=Infinity;T.p=[];T.pts=[];T.seg=[];H.length=0;GG.length=0;Object.assign(L,{lap:-1,inv:false,trace:[],best:Infinity,bestTrace:null,sb:[Infinity,Infinity,Infinity],s1:0,s2:0,delta:null});F=null;total=0;}
+function push(f){R={cars:f.cars||[],names:f.names||[],fc:f.fc||[],me:f.me,best:{},sets:f.sets||[]};for(const[i,t,...s]of f.bests||[])R.best[i]={t,s};if(f.uid!==UID){UID=f.uid;resetCars();}
+ if(f.hist&&f.hist.length)HI[f.hist[0]]={laps:f.hist[1],stints:f.hist[2]};
+ delete f.hist;delete f.sets;delete f.cars;delete f.names;delete f.fc;delete f.bests;delete f.uid; /* keep the 60000-frame history and the CSV small */
+ f.ts=now();F=f;topBar(f);H.push(f);if(H.length>60000)H.splice(0,6000);total++;rateN++;
+ /* lap tracking, best lap and delta from real lap distance and lap time */
+ if(f.lap!==L.lap){if(L.lap>0&&f.lap===L.lap+1&&f.last>0){const s3=f.last-L.s1-L.s2;if(!L.inv){if(f.last<L.best){L.best=f.last;L.bestTrace=L.trace;}[L.s1,L.s2,s3].forEach((t,i)=>{if(t>0&&t<L.sb[i])L.sb[i]=t;});}}
+  L.lap=f.lap;L.trace=[];L.inv=false;L.s1=0;L.s2=0;}
+ if(f.inv)L.inv=true;if(f.s1>0)L.s1=f.s1;if(f.s2>0)L.s2=f.s2;
+ const b=Math.floor(f.dist/10);if(b>=0&&f.cur>0)L.trace[b]=f.cur;
+ L.delta=L.bestTrace&&b>=0&&L.bestTrace[b]!=null&&f.cur>0?(f.cur-L.bestTrace[b])/1000:null;
+ if(f.track!==T.track){loadTrack(f);resetCars();}
+ trackCars(f.len);trackTyres(f);trackFuel(f);
+ /* never from the pits (2), retired (8) or off track (16). Without a layout to draw on, an invalid lap (1) is left out too */
+ const mf=(R.cars.find(a=>a[0]===R.me)||[])[8];if(b>=0&&!(mf&26)&&(T.o||!(mf&1)))T.pts[b]=[f.x,f.z,f.spd];
+ GG.push([f.gLat,f.gLong,f.spd]);if(GG.length>3000)GG.shift();
+ /* driven by game data, because browsers stop the drawing loop when the page is hidden behind the game */
+ if(f.ts-lastRadio>=1){lastRadio=f.ts;updateGrip();radio();saveTrack();}}
+/* ---------------- race: every car's lap, cut into sectors, corners and straights ---------------- */
+function trackCars(len){const nb=Math.floor(len/BIN);if(!nb)return;
+ for(const[i,,lap,d,cur,last,s1,s2,flags,x,z,,,dep,v,th,br]of R.cars){let c=C[i];
+  /* in qualifying the lap number stays the same from garage to timed lap, so crossing the line also starts a new trace */
+  const wrap=c&&lap===c.lap&&d<c.d-len/2;
+  if(!c||lap!==c.lap||wrap){const next=c&&lap===c.lap+1;
+   if(next&&last>0){let full=true;for(let b=0;b<nb;b++)if(c.tr[b]==null){full=false;break;}
+    if(full&&!(c.flags&15)){if(!(c.flags&16)&&last<T.t){T.o=c.xy.slice(0,nb);T.t=last;T.seg=segments(T.o);T.dirty=true;}if(!c.best||last<c.best.t)c.best={t:last,s:[c.s1,c.s2,last-c.s1-c.s2],tr:c.tr,dp:c.dp,v:c.v,th:c.th,br:c.br};}}
+   /* carry the last point over the line as a negative distance, so the first bin is interpolated too */
+   C[i]=c={best:c&&c.best,lap,d:next||wrap?c.d-len:d,t:next?c.t-last:wrap?(d>0?cur*(c.d-len)/d:0):cur,x:next||wrap?c.x:x,z:next||wrap?c.z:z,e:dep,tr:[],xy:[],dp:[],v:[],th:[],br:[],gr:c&&c.gr,s1:0,s2:0,flags:0,on:false};}
+  c.flags=(c.flags&22)|flags|(d-c.d>60?4:0); /* 4 = skipped ahead, as in garage fast-forward: too coarse to compare */
+  if(s1>0)c.s1=s1;if(s2>0)c.s2=s2;c.e=Math.min(c.e,dep);
+  const b0=Math.max(0,Math.floor(c.d/BIN)+1);
+  if(d-c.d<200&&b0*BIN<=d){c.on=dep-c.e>1000;c.e=dep; /* over 1 kJ spent since the last point = deploying */
+   for(let b=b0;b*BIN<=d;b++){const k=(b*BIN-c.d)/(d-c.d);c.tr[b]=c.t+k*(cur-c.t);c.xy[b]=[c.x+k*(x-c.x),c.z+k*(z-c.z)];c.dp[b]=c.on;c.v[b]=v;c.th[b]=th;c.br[b]=br;
+    /* over 30 km/h leaves out garages and pit boxes */
+    if(flags&2&&v>30&&d-c.d<60&&b<nb&&!T.p[b]){T.p[b]=c.xy[b];T.dirty=true;}}}
+  c.d=d;c.t=cur;c.x=x;c.z=z;}}
+{const go=(lap,from,timed,last,pit)=>{for(let d=from;d<1000;d+=5){R.cars=[[1,1,lap,d,timed?d*20:0,last,0,0,pit,d,0,0,0,0,200,1,0,16,1]];trackCars(1000);}};
+ go(1,100,false,0,2);go(1,0,true,0,0);go(2,0,true,20000,0);console.assert(C[1].best&&C[1].best.t===20000&&C[1].best.tr[50]===10000,'qualifying lap self-check',C[1]);
+ go(3,0,true,15000,16);go(4,0,true,9000,0);console.assert(C[1].best.t===9000&&T.t===15000&&T.p[50]&&!T.p[5],'layout self-check: off-track laps never become the layout',T);}
+/* The game sends no corner list, so corners come from the driven line: radius under 300 m and over 12 degrees of turn. */
+function segments(o){const n=o.length,at=i=>o[(i+n)%n],hd=i=>Math.atan2(at(i+1)[1]-at(i)[1],at(i+1)[0]-at(i)[0]);
+ const turn=o.map((_,i)=>{const d=hd(i)-hd(i-1);return Math.atan2(Math.sin(d),Math.cos(d));});
+ const k=turn.map((_,i)=>[-2,-1,0,1,2].reduce((a,j)=>a+turn[(i+j+n)%n],0)/5/BIN);
+ let cs=[];for(let i=0;i<n;i++){if(Math.abs(k[i])<1/300)continue;const s=Math.sign(k[i]),p=cs[cs.length-1];
+  if(p&&p.s===s&&i-p.b<=3){p.b=i+1;p.a2+=k[i]*BIN;}else cs.push({a:i,b:i+1,s,a2:k[i]*BIN});}
+ cs=cs.filter(c=>Math.abs(c.a2)>.2);const out=[];let end=0;
+ cs.forEach((c,i)=>{if(c.a-end>=5)out.push({n:(i?'T'+i:'Start')+' to T'+(i+1),a:end,b:c.a});else c.a=end;out.push({n:'T'+(i+1),a:c.a,b:c.b,corner:true});end=c.b;});
+ if(n-end>=5||!out.length)out.push({n:cs.length?'T'+cs.length+' to finish':'Lap',a:end,b:n});else out[out.length-1].b=n;return out;}
+{const o=[];for(let i=0;i<50;i++)o.push([i*10,0]);for(let i=0;i<31;i++){const a=i/31*Math.PI;o.push([500+100*Math.sin(a),100-100*Math.cos(a)]);}
+ for(let i=0;i<50;i++)o.push([500-i*10,200]);for(let i=0;i<31;i++){const a=i/31*Math.PI;o.push([-100*Math.sin(a),100+100*Math.cos(a)]);}
+ const s=segments(o);console.assert(s.filter(x=>x.corner).length===2&&s[0].a===0&&s.every((x,i)=>!i||x.a===s[i-1].b)&&s[s.length-1].b===o.length,'oval self-check',s);}
+resetCars();R.cars=[];T.o=null;T.t=Infinity;T.p=[];T.seg=[];T.dirty=false;
+const segTime=(r,a,b)=>(b>=T.o.length?r.t:r.tr[b])-(a?r.tr[a]:0);
+const nameOf=i=>R.names[i]||'Car '+(i+1);
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+/* chosen driver, or the fastest other one */
+function rival(){const v=$('#rv').value;if(v)return+v;const fastest=o=>Object.keys(o).filter(i=>+i!==R.me&&o[i]).sort((a,b)=>o[a].t-o[b].t)[0];
+ const traced={};for(const i in C)traced[i]=C[i].best;const r=fastest(traced)??fastest(R.best);return r==null?-1:+r;}
+/* official best lap from the game, or the one traced here */
+const timesOf=i=>R.best[i]||bestOf(i);
+const bestOf=i=>C[i]&&C[i].best||null,signed=ms=>(ms>0?'+':'')+(ms/1000).toFixed(3);
+/* time lost (+) or gained (-) against the rival around each point, scaled to -1..1 */
+function heat(){const rv=rival(),a=bestOf(R.me),b=bestOf(rv);if(!T.o||!a||!b)return null;const n=T.o.length,g=[];
+ for(let i=0;i<n;i++){const lo=Math.max(0,i-5),hi=Math.min(n,i+5);g.push((segTime(a,lo,hi)-segTime(b,lo,hi))/(hi-lo));}
+ const m=Math.max(.5,...g.map(Math.abs));return g.map(x=>x/m);}
+const slowest=(r,a,b)=>{let k=a;for(let i=a;i<b;i++)if(r.v[i]<r.v[k])k=i;return k;};
+const share=(r,a,b)=>{let k=0;for(let i=a;i<b;i++)if(r.dp[i])k++;return b>a?k/(b-a):0;};
+/* biggest losses of lap a against lap b, one entry per corner including the run to it, with the likely causes */
+function advise(a,b,who){const n=T.o.length,ers=a.dp.some(Boolean)&&b.dp.some(Boolean),W=[];let from=0;
+ T.seg.filter(g=>g.corner).forEach(g=>{W.push({n:g.n,from,a:g.a,b:g.b,corner:true});from=g.b;});if(from<n)W.push({n:'Run to the finish',from,a:n,b:n});
+ for(const w of W){w.loss=segTime(a,w.from,w.b)-segTime(b,w.from,w.b);w.tips=[];
+  if(w.corner){const find=(r,i,e,f)=>{for(;i<e;i++)if(f(r,i))return i;return-1;},bp=r=>find(r,w.from,w.b,(q,i)=>q.br[i]>.1),ba=bp(a),bb=bp(b),pa=slowest(a,w.a,w.b),pb=slowest(b,w.a,w.b),dv=b.v[pb]-a.v[pa],m=(bb-ba)*BIN;
+   if(ba>=0&&bb<0)w.tips.push('You brake here, '+who+' does not. Try a lift.');
+   else if(ba>=0&&m>=20)w.tips.push('Brake about '+m+' m later.');
+   else if(ba>=0&&m<=-20&&dv>=4)w.tips.push('Brake about '+-m+' m earlier. Your late braking costs corner speed.');
+   if(dv>=4)w.tips.push('Carry more speed: '+Math.round(a.v[pa])+' km/h at your slowest point, '+who+' does '+Math.round(b.v[pb])+'.');
+   const full=(r,p)=>find(r,p,Math.min(n,w.b+30),(q,i)=>q.th[i]>=.95),fa=full(a,pa),fb=full(b,pb);if(fa>=0&&fb>=0&&(fa-fb)*BIN>=20)w.tips.push('Get to full throttle about '+(fa-fb)*BIN+' m sooner.');}
+  const ea=share(a,w.from,w.a),eb=share(b,w.from,w.a);if(ers&&w.a-w.from>=5&&eb-ea>=.2)w.tips.push('Use more battery on the straight: you deploy for '+Math.round(ea*100)+'% of it, '+who+' '+Math.round(eb*100)+'%.');
+  if(!w.tips.length)w.tips.push('No clear cause in braking, throttle or battery.');}
+ return W.filter(w=>w.loss>10).sort((x,y)=>y.loss-x.loss).slice(0,6);}
+/* ---------------- weather and pit decision ---------------- */
+const KIND={S:'slicks',I:'intermediates',W:'full wets'},kindOf=c=>c===7?'I':c===8?'W':'S';
+const PIT_LOSS=22; /* seconds, used until a car has made a stop this race and it can be measured */
+const median=a=>{if(!a.length)return null;a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
+/* when the forecast turns wet (or dry), as minutes between two samples and as laps */
+function change(fc,wet,lapMs){let prev=0;for(const[t,w,p]of fc){if(t>0&&(w>=3)!==wet)return{t0:prev,t1:t,w,p,l0:lapMs>0?Math.floor(prev*60000/lapMs):null,l1:lapMs>0?Math.ceil(t*60000/lapMs):null};prev=t;}return null;}
+/* The game does not send grip. Estimate: (corner speed now / corner speed on that car's best lap) squared, last 3 corners. */
+function updateGrip(){for(const i in C){const c=C[i];if(c.flags&2){c.gr=null;continue;}if(!c.best)continue;
+  const done=T.seg.filter(g=>g.corner&&g.b*BIN<=c.d&&c.v[g.a]!=null&&c.v[g.b-1]!=null).slice(-3);if(done.length<Math.min(3,T.seg.filter(g=>g.corner).length))continue;
+  c.gr=done.reduce((s,g)=>s+(c.v[slowest(c,g.a,g.b)]/Math.max(1,c.best.v[slowest(c.best,g.a,g.b)]))**2,0)/done.length;}}
+/* cars, typical last lap and grip for each kind of tyre; laps with a pit stop in them are left out */
+function byTyre(){const o={};for(const k in KIND){const cs=R.cars.filter(a=>kindOf(a[17])===k);o[k]={n:cs.length,pace:median(cs.filter(a=>a[18]>=2&&!(a[8]&2)&&a[5]>0).map(a=>a[5])),grip:median(cs.map(a=>C[a[0]]&&C[a[0]].gr).filter(g=>g!=null))};}return o;}
+function pitCall({kind,wx,next,tyres,left,wearIn,loss=PIT_LOSS}){const mine=tyres[kind].pace;let k=null;
+ for(const q in tyres)if(q!==kind&&tyres[q].pace&&mine&&mine-tyres[q].pace>500&&(!k||tyres[q].pace<tyres[k].pace))k=q;
+ if(k){const g=(mine-tyres[k].pace)/1000,back=Math.ceil(loss/g);return left>=back?['Pit now for '+KIND[k],'Cars on '+KIND[k]+' are '+g.toFixed(1)+' s a lap faster. The stop pays back in about '+back+' laps.']:['Stay out','Cars on '+KIND[k]+' are '+g.toFixed(1)+' s a lap faster, but a stop needs about '+back+' laps to pay back and only '+left+' are left.'];}
+ if(wx>=4&&kind==='S')return['Pit now for '+KIND[wx===5?'W':'I'],'It is raining hard and you are on slicks.'];
+ if(wx===3&&kind==='S')return['Get ready to pit for intermediates','Light rain has started. No faster lap on intermediates yet, so watch grip on slicks.'];
+ if(wx===5&&kind==='I')return['Get ready to pit for full wets','It is a storm. No faster lap on full wets yet.'];
+ if(wx<3&&kind!=='S')return next&&next.l1!=null&&next.l1<=5?['Stay out','It is dry now, but more rain is expected within '+next.l1+' laps.']:['Get ready to pit for slicks','The rain has stopped. Switch when cars on slicks go faster.'];
+ if(wx<3&&next&&next.l0!=null&&next.l0<left){if(wearIn!=null&&wearIn<next.l0)return['Pit for slicks in about '+wearIn+' laps','Your tyres reach '+WEAR_LIMIT+'% wear before the rain, which is '+next.l0+' to '+next.l1+' laps away.'];
+  return['Stay out until the rain','Rain is expected in '+next.l0+' to '+next.l1+' laps. A stop for slicks now would probably mean a second stop.'];}
+ return['No weather stop needed','Follow the tyre life advice.'];}
+{const t=(S,I,W)=>({S:{pace:S},I:{pace:I},W:{pace:W}}),go=o=>pitCall({kind:'S',wx:0,next:null,tyres:t(9e4,null,null),left:20,wearIn:null,...o})[0],r={l0:4,l1:7};
+ console.assert(go({})==='No weather stop needed'&&go({next:r})==='Stay out until the rain'&&go({next:r,wearIn:2}).startsWith('Pit for slicks')&&go({next:r,left:4})==='No weather stop needed'&&go({wx:4})==='Pit now for intermediates'
+  &&go({tyres:t(9e4,88e3)})==='Pit now for intermediates'&&go({tyres:t(9e4,88e3),left:10})==='Stay out'&&go({kind:'I',tyres:t(85e3,9e4)})==='Pit now for slicks','pit self-check');
+ const c=change([[0,1,5],[5,2,20],[10,3,60]],false,9e4);console.assert(c.l0===3&&c.l1===7&&change([[5,1,0]],false,9e4)===null,'rain self-check',c);}
+/* ---------------- race strategy ---------------- */
+const CN={16:'soft',17:'medium',18:'hard',7:'intermediate',8:'wet'},FUEL_GAIN=55; /* ms a lap the car gains as fuel burns off, removed before measuring tyre loss */
+const DEG0={16:120,17:80,18:50,7:80,8:60},OFF0={16:0,17:500,18:1000}; /* used until measured or sent by the game: ms lost per lap of age, ms slower when new */
+function trackFuel(f){if(f.fuel==null)return;while(FU.length&&FU[FU.length-1][0]>f.lap)FU.pop();if(!FU.length||FU[FU.length-1][0]!==f.lap)FU.push([f.lap,f.fuel]);}
+/* a car's laps without the first lap, laps in or out of the pits, and slow outliers */
+function cleanLaps(i){const o=[],hi=HI[i];if(!hi)return o;const med=median(hi.laps.filter(t=>t>0));let from=1;
+ hi.stints.forEach(([end,cmp],s)=>{for(let l=from+1;l<=Math.min(end,hi.laps.length);l++){const t=hi.laps[l-1];if(t>0&&t<med*1.05&&l!==end)o.push({s,cmp,age:l-from,t,fixed:t+FUEL_GAIN*l});}from=end+1;});return o;}
+/* tyre loss in ms per lap of age: the slope inside each car's stints, pooled over the field */
+function degOf(cmp){let num=0,den=0,n=0;for(const i in HI){const by={};cleanLaps(i).filter(l=>l.cmp===cmp).forEach(l=>(by[l.s]=by[l.s]||[]).push(l));
+  for(const s in by){const a=by[s];if(a.length<3)continue;const ma=a.reduce((x,l)=>x+l.age,0)/a.length,mt=a.reduce((x,l)=>x+l.fixed,0)/a.length;a.forEach(l=>{num+=(l.age-ma)*(l.fixed-mt);den+=(l.age-ma)**2;});n+=a.length;}}
+ return n>=8&&den>0?{v:clamp(num/den,0,500),real:true}:{v:DEG0[cmp]||80,real:false};}
+function pitLoss(){const a=[];for(const i in HI){const hi=HI[i],med=median(cleanLaps(i).map(l=>l.t));if(!med)continue;hi.stints.slice(0,-1).forEach(([end])=>{const x=(hi.laps[end-1]+hi.laps[end]-2*med)/1000;if(hi.laps[end]>0&&x>10&&x<45)a.push(x);});}
+ return a.length?{v:median(a),real:true}:{v:PIT_LOSS,real:false};}
+/* every 0, 1 and 2 stop plan to the finish, best one per tyre order. Times are ms against staying at today's pace. */
+function plans({left,cur,opts,loss,lossNow,needOther}){const best={},cost=(o,n)=>n*(o.delta||0)+o.deg*n*(n-1)/2,life=Math.max(1,cur.life);
+ const add=(seq,n,t)=>{const k=seq.join(),b=best[k]=best[k]||{seq,t:Infinity,at:{}};if(!(b.at[n[0]]<=t))b.at[n[0]]=t;if(t<b.t){b.t=t;b.n=n;}};
+ if(left<=life&&!needOther)add([cur.cmp],[left],cost(cur,left));
+ for(let a=1;a<left&&a<=life;a++){const t0=cost(cur,a)+(a===1?lossNow:loss)*1000;
+  for(const x of opts){if(left-a<=x.life&&!(needOther&&x.cmp===cur.cmp))add([cur.cmp,x.cmp],[a,left-a],t0+cost(x,left-a));
+   for(const y of opts){if(needOther&&x.cmp===cur.cmp&&y.cmp===cur.cmp||x===y&&x.n<2)continue;
+    for(let b=3;b<=x.life&&left-a-b>=3;b++)if(left-a-b<=y.life)add([cur.cmp,x.cmp,y.cmp],[a,b,left-a-b],t0+cost(x,b)+loss*1000+cost(y,left-a-b));}}}
+ return Object.values(best).sort((p,q)=>p.t-q.t).map(p=>{const w=Object.keys(p.at).filter(k=>p.at[k]<=p.t+1000).map(Number);return{...p,win:[Math.min(...w),Math.max(...w)]};});}
+{const o={cur:{cmp:17,deg:80,life:8},opts:[{cmp:18,n:2,delta:0,deg:50,life:30},{cmp:17,n:1,delta:-300,deg:80,life:18}],loss:22,lossNow:22,needOther:true},p=plans({...o,left:20});
+ console.assert(p[0].seq.join()==='17,18'&&p[0].n[0]<=8&&p[0].n[0]+p[0].n[1]===20&&p.every(q=>q.n.reduce((a,b)=>a+b)===20&&new Set(q.seq).size>1)&&plans({...o,left:5,needOther:false})[0].n.length===1&&plans({...o,left:20,lossNow:5})[0].n[0]===1,'strategy self-check',p);}
+const onTrack=()=>R.cars.filter(a=>!(a[8]&8)).sort((a,b)=>a[1]-b[1]);
+/* where a stop costing this many seconds puts you, if nobody else stops */
+function rejoin(loss){const cs=onTrack(),me=cs.find(a=>a[0]===R.me);if(!me||!cs.some(a=>a[19]>0))return null;const g=me[19]+loss*1000,o=cs.filter(a=>a!==me).sort((a,b)=>a[19]-b[19]),ah=o.filter(a=>a[19]<=g).pop(),be=o.find(a=>a[19]>g);
+ return{pos:o.filter(a=>a[19]<=g).length+1,ahead:ah&&[nameOf(ah[0]),(g-ah[19])/1000],behind:be&&[nameOf(be[0]),(be[19]-g)/1000]};}
+/* wear points every tenth of a lap; a new set shows as a drop in wear */
+function trackTyres(f){if(f.wear.some(w=>w==null)||!(f.len>0)||!(f.lap>0))return;const x=f.lap+clamp(f.dist/f.len,0,1),y=Math.max(...f.wear);
+ while(TY.length&&TY[TY.length-1][0]>x)TY.pop();const p=TY[TY.length-1];if(p&&y<p[1]-3)TY=[];
+ if(!TY.length||x-TY[TY.length-1][0]>=.1)TY.push([x,y]);}
+function wearTrend(){const n=TY.length;if(n<5)return null;let sx=0,sy=0,sxx=0,sxy=0;for(const[x,y]of TY){sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;}
+ const m=(n*sxy-sx*sy)/(n*sxx-sx*sx);return m>0?{m,c:(sy-m*sx)/n}:null;}
+/* ---------------- sources ---------------- */
+function setStatus(txt,cls,pill){$('#stat').textContent=txt;const p=$('#pill');p.textContent=pill;p.className='pill '+cls;}
+function stopSources(){if(es){es.close();es=null;}if(demoTimer){clearInterval(demoTimer);demoTimer=null;}}
+/* the bridge: the one that served this page, the one named with ?bridge=address:port, or for the hosted website the one on this PC */
+const BRIDGE=(q=>q?'http://'+q:location.protocol==='http:'?location.origin:'http://localhost:8080')(new URLSearchParams(location.search).get('bridge'));
+function connectLive(){stopSources();mode='live';$('#b_live').setAttribute('aria-pressed','true');$('#b_demo').setAttribute('aria-pressed','false');
+ const url=BRIDGE+'/stream';
+ setStatus('Connecting to '+url,'wait','Connecting');
+ es=new EventSource(url);es.onopen=()=>{$('#setup').close();setStatus('Bridge connected. Waiting for F1 24 packets: UDP telemetry on, port 20777, format 2024.','wait','Waiting for game');};
+ es.onmessage=e=>{try{push(JSON.parse(e.data));}catch(_){}};
+ es.onerror=()=>{setStatus('Bridge not reachable at '+url+'. Start the F1 Telemetry Bridge on this PC, or use Demo lap.','bad','No bridge');if(location.protocol==='https:'&&!setupSeen){setupSeen=true;$('#setup').showModal();}};}
+let setupSeen=false;$('#setup_demo').onclick=()=>{$('#setup').close();startDemo();};
+function startDemo(){stopSources();resetAll();mode='demo';$('#b_demo').setAttribute('aria-pressed','true');$('#b_live').setAttribute('aria-pressed','false');
+ setStatus('Demo: simulated lap in the same format as the game stream. Not real data.','demo','Demo');demoTimer=setInterval(demoStep,33);}
+$('#b_live').onclick=()=>{resetAll();connectLive();};$('#b_demo').onclick=startDemo;
+$('#b_pause').onclick=e=>{paused=!paused;pausedAt=now();e.currentTarget.setAttribute('aria-pressed',paused);};
+$('#b_clear').onclick=()=>{const m=mode;resetAll();if(m==='demo')startDemo();};
+$('#b_reset').onclick=()=>{Object.assign(L,{best:Infinity,bestTrace:null,sb:[Infinity,Infinity,Infinity],delta:null});};
+[15,30,60].forEach(w=>{$('#b_w'+w).onclick=()=>{WIN=w;[15,30,60].forEach(x=>$('#b_w'+x).setAttribute('aria-pressed',x===w));};});$('#b_w30').setAttribute('aria-pressed','true');
+$('#b_csv').onclick=()=>{if(!H.length)return;const keys=Object.keys(H[0]).filter(k=>k!=='ts');const cols=[];keys.forEach(k=>Array.isArray(H[0][k])?H[0][k].forEach((_,i)=>cols.push([k+'_'+WN[i],k,i])):cols.push([k,k,-1]));
+ const rows=[['t_s',...cols.map(c=>c[0])].join(',')];const t0=H[0].ts;for(const f of H)rows.push([(f.ts-t0).toFixed(3),...cols.map(c=>{const v=c[2]<0?f[c[1]]:f[c[1]][c[2]];return v==null?'':v;})].join(','));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='f1-24-session.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};
+/* ---------------- demo: physically consistent lap in the game schema ---------------- */
+const CP=[[50,10],[80,12],[92,30],[78,42],[90,60],[70,86],[45,80],[50,62],[30,55],[12,70],[8,40],[25,25]];
+const cr=(a,b,c,d,t)=>[0,1].map(i=>.5*(2*b[i]+(-a[i]+c[i])*t+(2*a[i]-5*b[i]+4*c[i]-d[i])*t*t+(-a[i]+3*b[i]-3*c[i]+d[i])*t*t*t));
+const P=[];for(let i=0;i<CP.length;i++)for(let k=0;k<24;k++)P.push(cr(CP[(i+CP.length-1)%CP.length],CP[i],CP[(i+1)%CP.length],CP[(i+2)%CP.length],k/24));
+const N=P.length,LM=5300,dU=P.map((p,i)=>Math.hypot(P[(i+1)%N][0]-p[0],P[(i+1)%N][1]-p[1])),KU=LM/dU.reduce((a,b)=>a+b),ds=dU.map(d=>d*KU),cum=[0];ds.forEach((d,i)=>cum.push(cum[i]+d));
+let kap=[],turn=[];for(let i=0;i<N;i++){const a=P[(i+N-1)%N],b=P[i],c=P[(i+1)%N];let d=Math.atan2(c[1]-b[1],c[0]-b[0])-Math.atan2(b[1]-a[1],b[0]-a[0]);d=Math.atan2(Math.sin(d),Math.cos(d));kap.push(Math.abs(d)/((ds[(i+N-1)%N]+ds[i])/2));turn.push(Math.sign(d));}
+for(let r=0;r<4;r++)kap=kap.map((_,i)=>(kap[(i+N-1)%N]+kap[i]*2+kap[(i+1)%N])/4);
+const vp=kap.map(k=>Math.min(97,Math.sqrt(32/Math.max(k,1e-4))));
+for(let r=0;r<2*N;r++){const i=(2*N-r)%N,j=(i+1)%N;vp[i]=Math.min(vp[i],Math.sqrt(vp[j]**2+2*50*ds[i]));}
+for(let r=0;r<2*N;r++){const i=r%N,j=(i+1)%N,a=13*(1-vp[i]/110)+1;vp[j]=Math.min(vp[j],Math.sqrt(vp[i]**2+2*a*ds[i]));}
+const GT=[0,75,115,155,195,235,275,315,352];
+const D={d:0,idx:0,v:40,t:0,lap:1,last:0,s1:0,s2:0,fuel:100,ers:2.4e6,wear:[0,0,0,0],ts:[85,85,85,85],bt:[420,420,380,380],thr:0,brk:0,st:0,secT:0,sec:0,rnd:1,dep:0,clock:0,laps:[]};
+const xyAt=(i,u)=>[0,1].map(k=>(P[i][k]+u*(P[(i+1)%N][k]-P[i][k]))*KU);
+/* demo rivals: same circuit, each quicker or slower in different places */
+const DR=['ALPHA','BRAVO','CHARLIE'].map((name,k)=>{const tt=[0],ee=[0];for(let i=0;i<N;i++){const dt=ds[i]/(vp[i]*(.97+.01*k+.03*Math.sin(i/9+k*2)));tt.push(tt[i]+dt);ee.push(ee[i]+(vp[i]>60+k*6?1.2e5*dt:0));}return{name,tt,ee};});
+function demoRival(r,k){const tot=r.tt[N],c=D.clock+k+1,t=c%tot;let i=0;while(r.tt[i+1]<=t)i++;const u=(t-r.tt[i])/(r.tt[i+1]-r.tt[i]),d=cum[i]+u*ds[i];
+ const at=m=>{let j=0;while(cum[j+1]<m)j++;return(r.tt[j]+(m-cum[j])/ds[j]*(r.tt[j+1]-r.tt[j]))*1000;},a=at(LM/3),b=at(LM*2/3),lap=Math.floor(c/tot)+1;
+ const sp=j=>ds[j%N]/(r.tt[j%N+1]-r.tt[j%N]),dv=sp(i+1)-sp(i);
+ return[k+1,0,lap,d,t*1000,lap>1?tot*1000:0,d>LM/3?a:0,d>LM*2/3?b-a:0,0,...xyAt(i,u),2e6,2,r.ee[i]+u*(r.ee[i+1]-r.ee[i]),(sp(i)+u*dv)*3.6,dv>.1?1:dv<-.3?0:.55,dv<-.5?clamp(-dv/6,.15,1):0,17,lap-1];}
+function demoStep(){const dt=.033,tg=vp[D.idx]*(1-Math.max(...D.wear)/100*.05),dv=tg-D.v,aA=13*(1-D.v/110)+1;
+ D.v+=clamp(dv,-50*dt,aA*dt);const brT=dv<-.2?clamp(-dv/(50*dt),0,1):0,thT=dv>.3?1:dv<-.3?0:.55;
+ D.thr+=(thT-D.thr)*.35;D.brk+=(brT-D.brk)*.4;const ay=D.v*D.v*kap[D.idx]*turn[D.idx],ax=(D.v-(D.vPrev||D.v))/dt;D.vPrev=D.v;
+ D.d+=D.v*dt;D.t+=dt;D.clock+=dt;while(D.idx<N-1&&cum[D.idx+1]<=D.d)D.idx++;
+ D.st+=(clamp(turn[D.idx]*kap[D.idx]*900,-1,1)-D.st)*.3;
+ const sc=Math.floor(D.d/(LM/3));if(sc!==D.sec&&sc<3){if(D.sec===0)D.s1=D.t*1000;else if(D.sec===1)D.s2=D.t*1000-D.s1;D.sec=sc;}
+ if(D.d>=LM){D.last=D.t*1000;D.laps.push(Math.round(D.last));D.lap++;D.d-=LM;D.idx=0;D.dep=0;D.t=0;D.s1=D.s2=0;D.sec=0;D.fuel-=1.6;}
+ const kmh=D.v*3.6;let g=1;while(g<8&&kmh>=GT[g])g++;const rpm=Math.round(8200+clamp((kmh-GT[g-1])/(GT[g]-GT[g-1]),0,1)*4200);
+ const lat=Math.abs(ay)/9.81;[0,1,2,3].forEach(i=>{const side=(i%2?1:-1)*turn[D.idx],tgt=80+9*lat+(side>0?6*lat:0)+(i<2?5*D.brk:2*D.thr);D.ts[i]+=(tgt-D.ts[i])*.01;D.bt[i]+=((i<2?330:230)+D.brk*650-D.bt[i])*(D.brk>.1?.06:.012);D.wear[i]+=.0004*dt*60*(1+lat*.4+D.brk*.5);});
+ const kw=D.thr>.95&&D.v>60&&D.ers>0?120:0;D.dep+=kw*1000*dt;D.ers=clamp(D.ers+(D.brk*3e5-kw*1000)*dt,0,4e6);
+ const u=(D.d-cum[D.idx])/ds[D.idx],[wx,wz]=xyAt(D.idx,u),cars=[[0,0,D.lap,D.d,D.t*1000,D.last,D.s1,D.s2,0,wx,wz,D.ers,2,D.dep,D.v*3.6,D.thr,D.brk,17,D.lap-1],...DR.map(demoRival)];
+ [...cars].sort((a,b)=>b[2]*LM+b[3]-a[2]*LM-a[3]).forEach((c,i,o)=>{c[1]=i+1;c[19]=Math.round((o[0][2]*LM+o[0][3]-c[2]*LM-c[3])/65*1000);c[20]=c[0]===1&&c[2]>3?1:0;});
+ /* one car per step, like the game; ALPHA stops on lap 3 */
+ const hc=cars[Math.round(D.clock/dt)%4],hp=hc[20],hist=[hc[0],hc[0]?[...Array(hc[2]-1)].map((_,l)=>Math.round(DR[hc[0]-1].tt[N]*1000+l*40+(hc[0]===1&&(l===2||l===3)?11000:0))).concat(0):D.laps.concat(0),hp?[[3,16],[255,18]]:[[255,17]]];D.fuel=Math.max(0,D.fuel-1.6*D.v*dt/LM);
+ push({st:D.t,spd:Math.round(kmh),thr:D.thr,brk:D.brk,steer:D.st,gear:g,rpm,maxRpm:13000,revPct:clamp(Math.round((rpm-9000)/4000*100),0,100),drs:D.thr>.95&&kmh>250?1:0,drsOk:kmh>200?1:0,engT:Math.round(100+D.thr*8),
+ bT:D.bt.map(Math.round),tS:D.ts.map(Math.round),tI:D.ts.map(x=>Math.round(x+10)),tP:[23.2,23.2,21.8,21.8].map(x=>+(x+lat*.5).toFixed(1)),wear:D.wear.slice(),tDmg:[0,0,0,0],
+ fuel:D.fuel,fuelCap:110,fuelLaps:D.fuel/1.6,flow:1.6*D.v/LM*3600,ers:D.ers,ersMode:2,ersHarv:0,ersDep:D.dep,mguk:kw,pitI:14,pitL:18,s2d:LM/3,s3d:LM*2/3,me:0,sc:0,hist,sets:[[16,0,1,14,-500,0],[17,10,0,20,0,1],[17,0,1,22,-200,0],[18,0,1,32,300,0]],fcA:1,uid:'demo',cars,names:['YOU',...DR.map(r=>r.name)],
+ fc:[[0,1,5,34,24],[5,1,10,34,24],[10,2,25,33,23],[15,3,60,30,22],[30,4,85,27,20],[45,2,30,28,21]],cmp:17,cmpA:19,tAge:D.lap-1,tc:0,abs:1,mix:1,bias:56,
+ wFL:0,wFR:0,wR:0,eDmg:0,lap:D.lap,cur:D.t*1000,last:D.last,s1:D.s1,s2:D.s2,sec:D.sec,dist:D.d,pos:cars[0][1],inv:0,x:wx,z:wz,
+ gLat:-ay/9.81,gLong:ax/9.81,gVert:1,yaw:0,laps:30,len:LM,track:-9,wx:0,tT:34,aT:24});}
+/* ---------------- views ---------------- */
+function size(cv){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return[c,r.width,r.height];}
+const idxAt=t=>{let lo=0,hi=H.length;while(lo<hi){const m=(lo+hi)>>1;if(H[m].ts<t)lo=m+1;else hi=m;}return lo;};
+const GM={l:44,r:44,t:8,b:20};
+function lineGraph(id,leg,defs,shared){const g={cv:$(id),defs:defs.map(d=>({...d,on:true})),hover:null,shared};
+ $(leg).innerHTML=g.defs.map((d,k)=>'<label style="color:'+d.col+'"><input type="checkbox" checked data-k="'+k+'">'+d.name+'<span class="v" id="'+leg.slice(1)+'v'+k+'"></span></label>').join('');
+ $(leg).onchange=e=>{g.defs[e.target.dataset.k].on=e.target.checked;};
+ g.cv.onpointermove=e=>{const r=g.cv.getBoundingClientRect();g.hover=clamp((e.clientX-r.left-GM.l)/(r.width-GM.l-GM.r),0,1);};g.cv.onpointerleave=()=>g.hover=null;g.leg=leg;return g;}
+function drawGraph(g,tEnd){const[c,W,Hh]=size(g.cv),pw=W-GM.l-GM.r,ph=Hh-GM.t-GM.b,t0=tEnd-WIN;
+ c.fillStyle='#15171d';c.fillRect(0,0,W,Hh);c.font='9px Segoe UI,Arial,sans-serif';c.lineWidth=1;
+ const i0=idxAt(t0),i1=idxAt(tEnd+.001),vis=g.defs.filter(d=>d.on);
+ const rng=g.defs.map(d=>{let lo=d.lo,hi=d.hi;if(typeof lo==='function')lo=lo();if(typeof hi==='function')hi=hi();if(lo==null){lo=1e9;hi=-1e9;for(let i=i0;i<i1;i++){const v=d.get(H[i]);if(v!=null){if(v<lo)lo=v;if(v>hi)hi=v;}}if(lo>hi){lo=0;hi=1;}const p=(hi-lo)*.1||1;lo-=p;hi+=p;}return[lo,hi];});
+ if(g.shared){let lo=1e9,hi=-1e9;rng.forEach((r,k)=>{if(g.defs[k].on){lo=Math.min(lo,r[0]);hi=Math.max(hi,r[1]);}});if(lo>hi){lo=0;hi=1;}rng.forEach((r,k)=>{r[0]=lo;r[1]=hi;});}
+ const li=g.defs.findIndex(d=>d.ax==='l'),ri=g.defs.findIndex(d=>d.ax==='r');
+ for(let k=0;k<=5;k++){const y=Math.round(GM.t+ph*k/5)+.5;c.strokeStyle='#2e333d';c.beginPath();c.moveTo(GM.l,y);c.lineTo(GM.l+pw,y);c.stroke();
+  if(li>=0){c.textAlign='right';c.fillStyle=g.defs[li].col;c.fillText((rng[li][1]-(rng[li][1]-rng[li][0])*k/5).toFixed(Math.abs(rng[li][1])<10?1:0),GM.l-4,y+3);}
+  if(ri>=0){c.textAlign='left';c.fillStyle=g.defs[ri].col;c.fillText((rng[ri][1]-(rng[ri][1]-rng[ri][0])*k/5).toFixed(0),GM.l+pw+4,y+3);}}
+ c.textAlign='center';c.fillStyle='#9aa4b3';
+ for(let s=0;s<=WIN;s+=WIN/6){const x=Math.round(GM.l+pw*s/WIN)+.5;c.strokeStyle='#2e333d';c.beginPath();c.moveTo(x,GM.t);c.lineTo(x,GM.t+ph);c.stroke();c.fillText((s-WIN).toFixed(0),x,Hh-8);}
+ c.fillText('Time [s]',GM.l+pw/2,Hh-1);
+ const cnt=i1-i0,stp=Math.max(1,Math.floor(cnt/(pw*1.5)));
+ g.defs.forEach((d,k)=>{if(!d.on)return;const[lo,hi]=rng[k];c.strokeStyle=d.col;c.lineWidth=1.3;c.beginPath();let st=false,py=0;
+  for(let i=i0;i<i1;i+=stp){const v=d.get(H[i]);if(v==null){st=false;continue;}const x=GM.l+pw*(H[i].ts-t0)/WIN,y=GM.t+ph*(1-(v-lo)/(hi-lo));if(!st){c.moveTo(x,y);st=true;}else{if(d.step)c.lineTo(x,py);c.lineTo(x,y);}py=y;}c.stroke();});
+ let hf=null;if(g.hover!=null){const x=GM.l+pw*g.hover;c.strokeStyle='#ff2d2d';c.lineWidth=1.5;c.beginPath();c.moveTo(x,GM.t);c.lineTo(x,GM.t+ph);c.stroke();const hi2=Math.min(H.length-1,idxAt(t0+g.hover*WIN));hf=H[hi2];}
+ const lf=hf||H[H.length-1];g.defs.forEach((d,k)=>{const e=$('#'+g.leg.slice(1)+'v'+k);if(e)e.textContent=lf&&d.get(lf)!=null?d.fmt(d.get(lf)):'';});}
+const gA=lineGraph('#gA','#legA',[{name:'Throttle %',get:f=>f.thr*100,col:'#33d17a',ax:'l',lo:0,hi:100,fmt:v=>v.toFixed(0)},{name:'Brake %',get:f=>f.brk*100,col:'#ff6b6b',ax:'l',lo:0,hi:100,fmt:v=>v.toFixed(0)},{name:'Steering %',get:f=>f.steer*100,col:'#f2d33a',ax:'r',lo:-100,hi:100,fmt:v=>v.toFixed(0)}]);
+const gB=lineGraph('#gB','#legB',[{name:'Engine RPM',get:f=>f.rpm,col:'#e8eef6',ax:'l',lo:0,hi:()=>F&&F.maxRpm||13000,fmt:v=>v.toFixed(0)},{name:'Gear',get:f=>f.gear,col:'#33d17a',lo:0,hi:9,step:1,fmt:v=>v<0?'R':v===0?'N':v},{name:'Speed km/h',get:f=>f.spd,col:'#f2d33a',ax:'r',lo:0,hi:360,fmt:v=>v.toFixed(0)}]);
+const TC4=['#ff6b6b','#f2d33a','#33d17a','#3aa0ff'];
+const gC=lineGraph('#gC','#legC',[0,1,2,3].map(i=>({name:'Tyre '+WN[i]+' C',get:f=>f.tS[i],col:TC4[i],ax:i===0?'l':undefined,lo:null,hi:null,fmt:v=>v.toFixed(0)})),true);
+const gE=lineGraph('#gE','#legE',[{name:'Battery %',get:f=>f.ers/4e4,col:'#3aa0ff',ax:'l',lo:0,hi:100,fmt:v=>v.toFixed(0)},{name:'Used this lap %',get:f=>f.ersDep/4e4,col:'#c98bff',lo:0,hi:100,fmt:v=>v.toFixed(0)},{name:'MGU-K kW',get:f=>f.mguk,col:'#f2d33a',ax:'r',lo:0,hi:130,fmt:v=>v.toFixed(0)}]);
+function colorFor(v,s,a,b,c2){return v<a?'':v<b?'ok':v<c2?'hot':'vh';}
+/* g-g */
+const gg=$('#gg');
+function drawGG(){const[c,W,Hh]=size(gg),m={l:34,r:8,t:22,b:18},pw=W-m.l-m.r,ph=Hh-m.t-m.b;c.fillStyle='#000';c.fillRect(0,0,W,Hh);
+ let R=3;for(const p of GG){R=Math.max(R,Math.abs(p[0]),Math.abs(p[1]));}R=Math.ceil(R);c.font='9px Segoe UI,sans-serif';c.strokeStyle='#23272f';c.fillStyle='#8c95a3';
+ for(let k=0;k<=4;k++){const y=m.t+ph*k/4,x=m.l+pw*k/4;c.beginPath();c.moveTo(m.l,y);c.lineTo(m.l+pw,y);c.moveTo(x,m.t);c.lineTo(x,m.t+ph);c.stroke();c.textAlign='right';c.fillText((R-2*R*k/4).toFixed(0),m.l-3,y+3);c.textAlign='center';c.fillText((-R+2*R*k/4).toFixed(0),x,Hh-5);}
+ for(const p of GG){const f=clamp(p[2]/340,0,1);c.fillStyle='hsl('+Math.round(120-f*120)+' 90% 52%)';c.fillRect(m.l+pw*(p[0]+R)/(2*R)-1,m.t+ph*(1-(p[1]+R)/(2*R))-1,2.2,2.2);}
+ if(F){c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(m.l+pw*(F.gLat+R)/(2*R),m.t+ph*(1-(F.gLong+R)/(2*R)),5,0,7);c.stroke();}}
+/* track map */
+const mp=$('#map');
+function drawMap(){const[c,W,Hh]=size(mp);c.fillStyle='#000';c.fillRect(0,0,W,Hh);const pts=T.pts,o=T.o,all=[...(o||pts),...T.p].filter(Boolean);if(all.length<2){c.fillStyle='#8c95a3';c.font='11px Segoe UI,sans-serif';c.textAlign='center';c.fillText('No layout for this circuit yet. The first clean lap by any car draws it.',W/2,Hh/2);return;}
+ let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of all){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<z0)z0=p[1];if(p[1]>z1)z1=p[1];}
+ const s=Math.min((W-70)/((x1-x0)||1),(Hh-70)/((z1-z0)||1)),ox=(W-(x1-x0)*s)/2,oz=(Hh-(z1-z0)*s)/2,X=x=>ox+(x-x0)*s,Z=z=>oz+(z-z0)*s;
+ c.lineCap=c.lineJoin='round';const ht=heat();
+ if(o){c.strokeStyle='#2c333f';c.lineWidth=11;c.beginPath();o.forEach(p=>c.lineTo(X(p[0]),Z(p[1])));c.closePath();c.stroke();}
+ /* pit lane: join points up to 100 m apart, also over the start line */
+ const pit=[];T.p.forEach((p,b)=>{if(p)pit.push([p,b]);});if(pit.length>1){const n=o?o.length:Infinity;c.strokeStyle='#5b6677';c.lineWidth=3;c.beginPath();pit.forEach(([p,b],i)=>{const[q,e]=pit[(i+1)%pit.length];if((e-b+n)%n<=10||e>b&&e-b<=10){c.moveTo(X(p[0]),Z(p[1]));c.lineTo(X(q[0]),Z(q[1]));}});c.stroke();}
+ c.lineWidth=4;if(!ht)for(let b=0;b<pts.length;b++){const at=i=>o?o[i%o.length]:pts[i],p=pts[b]&&at(b),q=p&&at(b+1);if(!q)continue;c.strokeStyle='hsl('+Math.round(clamp(pts[b][2]/340,0,1)*200)+' 80% 55%)';c.beginPath();c.moveTo(X(p[0]),Z(p[1]));c.lineTo(X(q[0]),Z(q[1]));c.stroke();}
+ const rv=rival();c.font='10px Segoe UI,sans-serif';c.textAlign='center';
+ if(o){const n=o.length,off=(b,m)=>{const p=o[b%n],a=o[(b+n-1)%n],q=o[(b+1)%n],dx=q[0]-a[0],dz=q[1]-a[1],l=Math.hypot(dx,dz)||1;return[X(p[0])-dz/l*m,Z(p[1])+dx/l*m];};
+  if(ht){c.lineWidth=6;for(let b=0;b<n;b++){c.strokeStyle='hsl('+(ht[b]>0?0:140)+' '+Math.round(Math.abs(ht[b])*90)+'% 52%)';c.beginPath();c.moveTo(X(o[b][0]),Z(o[b][1]));c.lineTo(X(o[(b+1)%n][0]),Z(o[(b+1)%n][1]));c.stroke();}}
+  [[R.me,7,'#3aa0ff'],[rv,-7,'#c46bff']].forEach(([i,m,col])=>{const r=C[i]&&C[i].best;if(!r)return;c.strokeStyle=col;c.lineWidth=3;c.beginPath();for(let b=0;b<n;b++)if(r.dp[b]){c.moveTo(...off(b,m));c.lineTo(...off(b+1,m));}c.stroke();});
+  c.fillStyle='#e3e9f2';T.seg.forEach(g=>{if(g.corner){const[x,y]=off((g.a+g.b)>>1,26);c.fillText(g.n+(ht?' '+signed(segTime(bestOf(R.me),g.a,g.b)-segTime(bestOf(rv),g.a,g.b)):''),x,y+3);}});
+  if(F)[['S/F',0],['S2',F.s2d],['S3',F.s3d]].forEach(([t,d],i)=>{if(i&&!(d>0))return;const b=Math.floor(d/BIN);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(...off(b,-11));c.lineTo(...off(b,11));c.stroke();c.fillStyle='#f2d33a';const[x,y]=off(b,-22);c.fillText(t,x,y+3);});}
+ const dot=(i,x,z)=>{const me=i===R.me;c.fillStyle=me?'#ff3b1d':i===rv?'#c46bff':'#aeb7c4';c.beginPath();c.arc(X(x),Z(z),me?6:4,0,7);c.fill();
+  if(C[i]&&C[i].on){c.strokeStyle='#33d17a';c.lineWidth=2;c.beginPath();c.arc(X(x),Z(z),9,0,7);c.stroke();}c.fillStyle='#fff';c.fillText(nameOf(i).slice(0,3).toUpperCase(),X(x),Z(z)-11);};
+ R.cars.forEach(a=>{if(a[0]!==R.me)dot(a[0],a[9],a[10]);});if(F)dot(R.me,F.x,F.z);}
+/* tyre life: measured wear, straight-line trend to the limit, pit advice */
+const tyc=$('#ty');
+function drawTyres(){const[c,W,Hh]=size(tyc),m={l:34,r:10,t:10,b:28},pw=W-m.l-m.r,ph=Hh-m.t-m.b,k=$('#tyk');c.fillStyle='#15171d';c.fillRect(0,0,W,Hh);c.font='10px Segoe UI,sans-serif';
+ if(!TY.length){k.textContent='No wear data yet';return;}
+ const race=F&&F.laps>1,tr=wearTrend(),x0=Math.floor(TY[0][0]),nowX=TY[TY.length-1][0],x1=race?Math.max(F.laps+1,nowX):Math.max(nowX+5,tr?Math.min((WEAR_LIMIT-tr.c)/tr.m+1,nowX+40):0),X=x=>m.l+pw*(x-x0)/(x1-x0),Y=y=>m.t+ph*(1-y/100);
+ c.lineWidth=1;for(let y=0;y<=100;y+=25){c.strokeStyle='#2e333d';c.beginPath();c.moveTo(m.l,Y(y));c.lineTo(m.l+pw,Y(y));c.stroke();c.fillStyle='#9aa4b3';c.textAlign='right';c.fillText(y+'%',m.l-4,Y(y)+3);}
+ c.textAlign='center';for(let x=x0,st=Math.max(1,Math.ceil((x1-x0)/10));x<=x1;x+=st)c.fillText(x,X(x),Hh-15);c.fillText('Lap (most worn tyre)',m.l+pw/2,Hh-3);
+ c.strokeStyle='#ff4a4a';c.setLineDash([3,3]);c.beginPath();c.moveTo(m.l,Y(WEAR_LIMIT));c.lineTo(m.l+pw,Y(WEAR_LIMIT));c.stroke();c.fillStyle='#ff8a8a';c.textAlign='left';c.fillText('Limit '+WEAR_LIMIT+'%',m.l+4,Y(WEAR_LIMIT)-4);
+ if(tr){const xe=Math.min(x1,(100-tr.c)/tr.m);c.strokeStyle='#f2d33a';c.lineWidth=2;c.setLineDash([7,4]);c.beginPath();c.moveTo(X(x0),Y(Math.max(0,tr.m*x0+tr.c)));c.lineTo(X(xe),Y(tr.m*xe+tr.c));c.stroke();}
+ c.setLineDash([]);c.strokeStyle='#33d17a';c.lineWidth=2.5;c.beginPath();TY.forEach(p=>c.lineTo(X(p[0]),Y(p[1])));c.stroke();
+ let txt='Trend needs about half a lap';if(tr){const lim=(WEAR_LIMIT-tr.c)/tr.m;txt=tr.m.toFixed(1)+'% per lap · '+(race&&lim>=F.laps+1?'lasts to the finish ('+Math.round(tr.m*(F.laps+1)+tr.c)+'% at the end)':lim<=nowX?'over the limit, pit now':'pit by the end of lap '+Math.max(Math.floor(nowX),Math.floor(lim)-1));}
+ k.textContent=txt+(F&&F.pitI?' · game suggests laps '+F.pitI+' to '+F.pitL:'');}
+/* once a second: comparison table, driver list, forecast */
+const sec3=ms=>ms>=60000?FMT(ms):(ms/1000).toFixed(3);
+function slow(){if(!$('#m2').hidden)slowCompare();if(!$('#m3').hidden)slowWeather();if(!$('#m4').hidden)slowStrategy();}
+/* everything the Strategy tab shows, as plain data */
+function strategy(){const f=F;if(!f)return null;const left=f.laps-f.lap+1;if(!(f.laps>1)||left<1)return{race:false};
+ const loss=pitLoss(),lossNow=loss.v*(f.sc===1?.5:f.sc===2?.6:1),tr=wearTrend(),fit=R.sets.find(s=>s[5]),cur=f.cmp,degs={};[16,17,18].forEach(c=>degs[c]=degOf(c));
+ const mine=HI[R.me]?HI[R.me].stints.map(s=>s[1]):[cur],dry=new Set(mine.filter(c=>c>=16)),needOther=f.laps>=10&&dry.size<2&&!mine.some(c=>c===7||c===8);
+ const curLife=tr?Math.floor((WEAR_LIMIT-tr.c)/tr.m-f.lap):fit?fit[3]:99,sent=R.sets.some(s=>s[4]);
+ const opts=[16,17,18].map(c=>{const a=R.sets.filter(s=>s[0]===c&&s[2]&&!s[5]).sort((x,y)=>x[1]-y[1]);if(R.sets.length&&!a.length)return null;
+  return{cmp:c,n:R.sets.length?a.length:2,deg:degs[c].v,life:a.length&&a[0][3]?a[0][3]:99,delta:sent&&a.length?a[0][4]:OFF0[c]-(OFF0[cur]||0)-(DEG0[cur]||80)*f.tAge};}).filter(Boolean);
+ const wet=f.wx>=3||cur===7||cur===8,list=wet?[]:plans({left,cur:{cmp:cur,deg:(degs[cur]||{v:80}).v,life:curLife},opts,loss:loss.v,lossNow,needOther});
+ const n=FU.length,burn=n>2?(FU[1][1]-FU[n-1][1])/(FU[n-1][0]-FU[1][0]):null,toGo=left-clamp(f.dist/(f.len||1),0,1);
+ const next=change(R.fc,f.wx>=3,f.last>0?f.last:null),me=onTrack().find(a=>a[0]===R.me),pace=i=>median(cleanLaps(i).slice(-3).map(l=>l.t)),mp=pace(R.me),fresh=(c,age)=>((degs[c]||{v:80}).v*age)/1000;
+ const rivals=onTrack().map(a=>{const i=a[0],gap=me&&i!==R.me?(a[19]-me[19])/1000:null,p=pace(i),d=p&&mp?(p-mp)/1000:null;let note='';
+  if(gap!=null&&!wet&&me){const close=gap<0?d>0?-gap/d:null:d<0?gap/-d:null;
+   if(gap<0&&-gap<fresh(cur,f.tAge))note='You can undercut';else if(gap>0&&gap<fresh(a[17],a[18]))note='Can undercut you';else if(close!=null&&close<=left)note=(gap<0?'You catch them in ':'Catches you in ')+Math.ceil(close)+(Math.ceil(close)===1?' lap':' laps');}
+  return{i,pos:a[1],name:nameOf(i),gap,cmp:a[17],age:a[18],stops:a[20],d,note};});
+ return{race:true,f,left,loss,lossNow,degs,needOther,wet,list,curLife,rejoin:rejoin(lossNow),burn,fuelSpare:burn>0?f.fuel/burn-toGo:null,next,rivals};}
+/* the plan as a headline and a reason */
+function planText(S){const f=S.f,b=S.list[0],lapAt=n=>f.lap+n-1,many=c=>CN[c]+'s';let head,why;
+ if(S.wet){head='Follow the Weather tab';why='In the rain the right moment to change tyres depends on grip, so no lap plan is made here.';}
+ else if(!b){head='No plan fits your tyres';why='No set you have left lasts to the finish within two stops. Save tyres, or plan to go past the '+WEAR_LIMIT+'% wear limit.';}
+ else if(b.n.length===1){head='No more stops';why='Your tyres should last the '+S.left+' laps to the finish.';}
+ else{const w=b.win.map(lapAt);head=b.n[0]===1&&w[0]===w[1]?'Pit this lap for '+many(b.seq[1]):'Pit at the end of lap '+lapAt(b.n[0])+' for '+many(b.seq[1]);why=(w[0]===w[1]?'Stopping on any other lap costs more than a second.':'Any lap from '+w[0]+' to '+w[1]+' costs less than a second extra.')+(b.n.length===3?' Then pit again on lap '+lapAt(b.n[0]+b.n[1])+' for '+many(b.seq[2])+'.':'');}
+ return[head,why];}
+function slowStrategy(){const S=strategy(),ids=['#pitnow','#riv','#stints'];if(!S||!S.race){$('#plan').innerHTML='<div class="msg">'+(S?'Strategy starts in a race. This session has no race distance.':'Waiting for game data.')+'</div>';ids.forEach(q=>$(q).innerHTML='');return;}
+ const{f,list,loss,next}=S,b=list[0],lapAt=n=>f.lap+n-1,[head,why]=planText(S);
+ $('#plan').innerHTML='<b>'+head+'</b><p>'+why+'</p>'+(f.sc===1||f.sc===2?'<p>The safety car is out: a stop now costs about '+S.lossNow.toFixed(0)+' s instead of '+loss.v.toFixed(0)+' s.</p>':'')+(!S.wet&&next&&next.l0!=null&&next.l0<S.left?'<p>Rain is expected in '+next.l0+' to '+next.l1+' laps. This plan assumes a dry race, so check the Weather tab before you stop.</p>':'')+
+  (list.length?'<table class="cmp num"><thead><tr><th>Plan</th><th>Pit on lap</th><th>Window</th><th>Slower by</th></tr></thead><tbody>'+list.slice(0,6).map(p=>{let l=f.lap-1;const at=p.n.slice(0,-1).map(n=>l+=n);return'<tr><td>'+p.seq.map(c=>CN[c]).join(', ')+'</td><td>'+(at.join(' and ')||'none')+'</td><td>'+(at.length?p.win.map(lapAt).join(' to '):'--')+'</td><td>'+(p===b?'fastest':((p.t-b.t)/1000).toFixed(1)+' s')+'</td></tr>';}).join('')+'</tbody></table>':'')+
+  '<p class="u">Time lost per lap of tyre age: '+[16,17,18].map(c=>CN[c]+' '+(S.degs[c].v/1000).toFixed(2)+' s ('+(S.degs[c].real?'measured':'assumed')+')').join(', ')+'. Pit stop: '+loss.v.toFixed(0)+' s ('+(loss.real?'measured':'assumed')+').'+(S.needOther?' You still need a second dry tyre type.':'')+'</p>';
+ const r=S.rejoin;$('#pitnow').innerHTML=[['You rejoin',r?'P'+r.pos:'--'],['Car ahead',r&&r.ahead?esc(r.ahead[0])+', '+r.ahead[1].toFixed(1)+' s':'--'],['Car behind',r&&r.behind?esc(r.behind[0])+', '+r.behind[1].toFixed(1)+' s':'--'],['Traffic',r?r.ahead&&r.ahead[1]<2?'You come out behind a car':'Clear air':'--'],['Tyres last',S.curLife>=99?'--':Math.max(0,S.curLife)+' more laps'],
+  ['Fuel per lap',S.burn>0?S.burn.toFixed(2)+' kg':'needs 2 full laps'],['Fuel at the finish',S.fuelSpare==null?'--':S.fuelSpare>=0?S.fuelSpare.toFixed(1)+' laps to spare':(-S.fuelSpare).toFixed(1)+' laps short, save fuel']].map(([a,v])=>'<span class="l">'+a+'</span><span>'+v+'</span>').join('');
+ $('#riv').innerHTML='<table class="cmp num"><thead><tr><th>Driver</th><th>Gap</th><th>Tyre</th><th>Age</th><th>Stops</th><th>Pace</th><th>Note</th></tr></thead><tbody>'+S.rivals.map(a=>'<tr><td>P'+a.pos+' '+(a.gap==null?'<b>You</b>':esc(a.name))+'</td><td>'+(a.gap==null?'--':(a.gap>0?'+':'')+a.gap.toFixed(1))+'</td><td>'+(CN[a.cmp]||'--')+'</td><td>'+a.age+'</td><td>'+a.stops+'</td><td class="'+(a.d==null||a.gap==null?'':a.d<0?'l':'g')+'">'+(a.d==null||a.gap==null?'--':(a.d>0?'+':'')+a.d.toFixed(2))+'</td><td>'+a.note+'</td></tr>').join('')+'</tbody></table>';
+ const seg=(n,c,plan)=>n>0?'<i class="'+(plan?'plan':'')+'" style="width:'+n/f.laps*100+'%;background:'+(CMP[c]||['','#888'])[1]+'">'+(CMP[c]||['?'])[0]+' '+n+'</i>':'';
+ $('#stints').innerHTML=S.rivals.map(a=>{let from=1,s='';(HI[a.i]?HI[a.i].stints:[]).forEach(([end,c])=>{const e=Math.min(end,f.lap);s+=seg(e-from+1,c);from=e+1;});
+  if(a.i===R.me&&b)b.n.forEach((n,k)=>s+=seg(k?n:n-1,b.seq[k],true));return'<div class="st"><span>P'+a.pos+' '+(a.i===R.me?'<b>You</b>':esc(a.name))+'</span><div>'+s+'</div></div>';}).join('');}
+function slowCompare(){const sel=$('#rv'),opts='<option value="">Fastest other driver</option>'+R.cars.filter(a=>a[0]!==R.me).sort((a,b)=>a[1]-b[1]).map(a=>'<option value="'+a[0]+'">'+esc(nameOf(a[0]))+'</option>').join('');
+ const key=R.cars.map(a=>a[0]+nameOf(a[0])).join();if(sel.dataset.k!==key){const v=sel.value;sel.innerHTML=opts;sel.value=v;if(sel.selectedIndex<0)sel.value='';sel.dataset.k=key;}
+ const rv=rival(),mine=C[R.me]&&C[R.me].best,his=C[rv]&&C[rv].best,used=r=>r&&r.dp.some(Boolean),who=rv<0?'Rival':esc(nameOf(rv));
+ $('#mapk').textContent=(mine&&his?'Red = you lose time, green = you gain. ':'')+'Battery: blue = you, purple = '+(rv<0?'rival':nameOf(rv))+(his&&!used(his)?' (no data)':'')+', ring = now';
+ $('#trk').textContent=F?(F.track>=-1?'track '+F.track:'demo circuit'):'';
+ const lastOf={};R.cars.forEach(a=>lastOf[a[0]]=a[5]);
+ $('#drv').innerHTML='<table class="cmp num"><thead><tr><th>Driver</th><th>Best lap</th><th>To you</th><th>Sector 1</th><th>Sector 2</th><th>Sector 3</th><th>Last lap</th></tr></thead><tbody>'+R.cars.map(a=>a[0]).filter(timesOf).sort((a,b)=>timesOf(a).t-timesOf(b).t).map(i=>{const r=timesOf(i),me=i===R.me,my=timesOf(R.me),g=my&&!me?r.t-my.t:null;
+  return'<tr><td>'+(me?'<b>You</b>':esc(nameOf(+i)))+'</td><td>'+sec3(r.t)+'</td><td class="'+(g==null?'':g<0?'l':'g')+'">'+(g==null?'--':signed(g))+'</td>'+r.s.map(t=>'<td>'+sec3(t)+'</td>').join('')+'<td>'+(lastOf[i]>0?sec3(lastOf[i]):'--')+'</td></tr>';}).join('')+'</tbody></table>';
+ if(!R.cars.some(a=>timesOf(a[0])))$('#cmp').innerHTML='<div class="msg">Fills in when any car sets a lap time.</div>';
+ else{const n=T.o?T.o.length:0,b2=F?Math.floor(F.s2d/BIN):0,b3=F?Math.floor(F.s3d/BIN):0;
+  const rows=[['Lap',0,n,i=>timesOf(i)?.t],...[[0,b2],[b2,b3],[b3,n]].map(([a,b],k)=>['Sector '+(k+1),a,b,i=>timesOf(i)?.s[k]]),...T.seg.map(g=>[g.n,g.a,g.b,i=>bestOf(i)?segTime(bestOf(i),g.a,g.b):null])];
+  const ers=(r,a,b)=>{if(!used(r)||b<=a)return'--';let k=0;for(let i=a;i<b;i++)if(r.dp[i])k++;return Math.round(k/(b-a)*100)+'%';};
+  $('#cmp').innerHTML='<table class="cmp num"><thead><tr><th>Section</th><th>You</th><th>'+who+'</th><th>Gap</th><th>Rank</th><th>Fastest</th><th>ERS you</th><th>ERS '+who+'</th></tr></thead><tbody>'+rows.map(([nm,a,b,t])=>{
+   let f=-1,ft=Infinity,all=0,rank=1;const tm=t(R.me)||null,th=t(rv)||null;for(const[i]of R.cars){const q=t(i);if(!(q>0))continue;all++;if(tm&&q<tm)rank++;if(q<ft){ft=q;f=+i;}}
+   const g=tm&&th?tm-th:null;return'<tr><td>'+nm+'</td><td>'+(tm?sec3(tm):'--')+'</td><td>'+(th?sec3(th):'--')+'</td><td class="'+(g==null?'':g>0?'l':'g')+'">'+(g==null?'--':(g>0?'+':'')+(g/1000).toFixed(3))+'</td><td>'+(tm?rank+' of '+all:'--')+'</td><td>'+(f<0?'--':sec3(ft)+' '+(f===R.me?'You':esc(nameOf(f))))+'</td><td>'+ers(mine,a,b)+'</td><td>'+ers(his,a,b)+'</td></tr>';}).join('')+'</tbody></table>'+[R.me,rv].filter(i=>timesOf(i)&&(!bestOf(i)||Math.abs(bestOf(i).t-timesOf(i).t)>1)).map(i=>'<div class="msg">'+(i===R.me?'Your':esc(nameOf(i))+"'s")+(bestOf(i)?' corner times come from a '+sec3(bestOf(i).t)+' lap, because the best lap was not fully tracked.':' corner times are missing: no full lap has been tracked yet.')+'</div>').join('');}
+ if(!T.o||!mine||!his){$('#adv').innerHTML='<div class="msg">Needs a full valid lap from you and one other driver while this page is open. Laps skipped by fast-forwarding in the garage only give lap and sector times.</div>';return;}
+ const types={};T.seg.forEach(g=>{const v=his.v[slowest(his,g.a,g.b)],k=!g.corner?'Straights':v<130?'Slow corners':v<210?'Medium corners':'Fast corners';types[k]=(types[k]||0)+segTime(mine,g.a,g.b)-segTime(his,g.a,g.b);});
+ const tips=advise(mine,his,who);
+ $('#adv').innerHTML='<div class="kinds num">'+Object.entries(types).sort((a,b)=>a[1]-b[1]).map(([k,g])=>'<div>'+k+'<b class="'+(g>0?'l':'g')+'">'+signed(g)+'</b>'+(g>0?'weakness':'strength')+'</div>').join('')+'</div>'+
+  (tips.length?'<ol class="tips">'+tips.map(w=>'<li><b>'+w.n+', '+signed(w.loss)+' s.</b> '+w.tips.join(' ')+'</li>').join('')+'</ol>':'<div class="msg">You lose no time to '+who+' in any corner.</div>');}
+/* lap trace: you against the rival by distance */
+const trc=$('#trace');
+function drawTrace(){const[c,W,Hh]=size(trc),rv=rival(),a=bestOf(R.me),b=bestOf(rv);c.fillStyle='#15171d';c.fillRect(0,0,W,Hh);c.font='10px Segoe UI,sans-serif';
+ $('#trck').textContent=a&&b?'Best laps: blue = you, purple = '+nameOf(rv):'';if(!T.o||!a||!b){c.fillStyle='#8c95a3';c.textAlign='center';c.fillText('Needs a full valid lap from you and one other driver',W/2,Hh/2);return;}
+ const n=T.o.length,l=62,pw=W-l-8,X=i=>l+pw*i/n,gap=[];for(let i=0;i<=n;i++)gap.push(segTime(a,0,i)-segTime(b,0,i));const gm=Math.max(50,...gap.map(Math.abs));
+ c.textAlign='center';T.seg.forEach(g=>{if(!g.corner)return;c.fillStyle='#1f2530';c.fillRect(X(g.a),14,X(g.b)-X(g.a),Hh-14);c.fillStyle='#cfd8e6';c.fillText(g.n,X((g.a+g.b)/2),11);});
+ const line=(v,m,lo,hi,y,ph,col)=>{c.strokeStyle=col;c.lineWidth=1.4;c.beginPath();for(let i=0;i<m;i++)c.lineTo(X(i),y+ph*(1-(v[i]-lo)/(hi-lo)));c.stroke();};
+ [['Speed',.42,'v',0,360],['Throttle',.17,'th',0,1],['Brake',.17,'br',0,1],['Gap (s)',.24,null,-gm,gm]].reduce((y,[nm,f,k,lo,hi])=>{const ph=(Hh-16)*f-6;c.fillStyle='#9aa4b3';c.textAlign='left';c.fillText(nm,4,y+11);c.strokeStyle='#2e333d';c.lineWidth=1;c.beginPath();c.moveTo(l,y+ph);c.lineTo(l+pw,y+ph);c.stroke();
+  if(k){line(b[k],n,lo,hi,y,ph,'#c46bff');line(a[k],n,lo,hi,y,ph,'#3aa0ff');}else{c.beginPath();c.moveTo(l,y+ph/2);c.lineTo(l+pw,y+ph/2);c.stroke();line(gap,n+1,lo,hi,y,ph,'#f2d33a');c.fillText('+'+(gm/1000).toFixed(2)+' lost',4,y+24);}return y+ph+6;},16);}
+/* rain radar. The game sends one forecast for the whole circuit: no rain positions and no wind. So distance from the track is time ahead,
+   rain covers as much of the picture as the chance of rain, colour is its strength, and the cloud shapes and direction are made up. */
+const rad=$('#rad'),RN=256,rcv=document.createElement('canvas');let radT=0;
+/* repeating cloud pattern, ranked so that exactly a share p of it lies above 1-p */
+const CLOUD=(()=>{const v=new Float32Array(RN*RN),sm=t=>t*t*(3-2*t);for(const[n,w]of[[16,1],[32,.6],[64,.3]]){const g=Array.from({length:n*n},Math.random),q=RN/n;
+  for(let y=0;y<RN;y++)for(let x=0;x<RN;x++){const i=Math.floor(x/q),j=Math.floor(y/q),a=sm(x/q-i),b=sm(y/q-j),at=(i,j)=>g[(j%n)*n+i%n];v[y*RN+x]+=w*((at(i,j)*(1-a)+at(i+1,j)*a)*(1-b)+(at(i,j+1)*(1-a)+at(i+1,j+1)*a)*b);}}
+ const r=new Float32Array(v.length);Array.from(v.keys()).sort((a,b)=>v[a]-v[b]).forEach((k,i)=>r[k]=i/v.length);return r;})();
+const RCOL=[[0,50,140,80],[.3,80,205,95],[.55,240,212,60],[.8,235,90,50],[1,195,70,210]];
+const rainCol=v=>{const i=Math.max(1,RCOL.findIndex(c=>c[0]>=v)),a=RCOL[i-1],b=RCOL[i],k=(v-a[0])/(b[0]-a[0]);return[1,2,3].map(j=>a[j]+(b[j]-a[j])*k);};
+/* [chance 0..1, strength 0..1] at u samples ahead of now; s = [minutes, weather, rain %], with no % for now */
+const radarAt=(s,u)=>{const i=Math.min(Math.floor(u),s.length-1),a=s[i],b=s[i+1]||a,k=u-i,p=q=>q[2]==null?+(q[1]>=3):q[2]/100,g=q=>q[1]>=5?1:q[1]===4?.65:.3;return a===b?[p(a),g(a)]:[p(a)+(p(b)-p(a))*k,g(a)+(g(b)-g(a))*k];};
+{const s=[[0,0,null],[5,3,80],[10,5,100]];console.assert(radarAt(s,0)[0]===0&&radarAt(s,.5)[0]===.4&&radarAt(s,2)[1]===1&&radarAt(s,9)[0]===1&&radarAt([[0,4,null]],0)[0]===1,'radar self-check');}
+function drawRadar(){const t=now();if(t-radT<.1)return;radT=t;const[c,W,Hh]=size(rad);c.fillStyle='#0b0f14';c.fillRect(0,0,W,Hh);if(!F)return;
+ const s=[[0,F.wx,null],...R.fc.filter(q=>q[0]>0)],half=Math.min(W*.16,Hh*.2),cx=W*.74,cy=Hh/2,x0=cx-half-8,st=(x0-8)/Math.max(1,s.length-1),still=matchMedia('(prefers-reduced-motion:reduce)').matches,drift=still?0:t*.8;
+ const px=4,gw=Math.ceil(W/px),gh=Math.ceil(Hh/px);if(rcv.width!==gw||rcv.height!==gh){rcv.width=gw;rcv.height=gh;}const rc=rcv.getContext('2d'),im=rc.createImageData(gw,gh);
+ for(let x=0;x<gw;x++){const[p,g]=radarAt(s,Math.max(0,(x0-x*px)/st));if(!p)continue;const q=(((x-drift)%RN)+RN)%RN,i=Math.floor(q),k=q-i;
+  for(let y=0;y<gh;y++){const o=(y%RN)*RN,n=CLOUD[o+i]*(1-k)+CLOUD[o+(i+1)%RN]*k,al=clamp((n-1+p)*8+(p>=1?1:0),0,1);if(!al)continue;const[r,gr,b]=rainCol(g*(.3+.7*n)),d=(y*gw+x)*4;im.data[d]=r;im.data[d+1]=gr;im.data[d+2]=b;im.data[d+3]=al*200;}}
+ rc.putImageData(im,0,0);c.imageSmoothingEnabled=true;c.drawImage(rcv,0,0,gw*px,gh*px);
+ /* the circuit, or a ring until its layout is known */
+ c.lineJoin='round';c.beginPath();if(T.o){let a=1e9,b=-1e9,d=1e9,e=-1e9;for(const[x,z]of T.o){a=Math.min(a,x);b=Math.max(b,x);d=Math.min(d,z);e=Math.max(e,z);}const k=2*half/Math.max(b-a,e-d,1);T.o.forEach(([x,z])=>c.lineTo(cx+(x-(a+b)/2)*k,cy+(z-(d+e)/2)*k));c.closePath();}else c.arc(cx,cy,half*.6,0,7);
+ c.strokeStyle='rgba(0,0,0,.75)';c.lineWidth=6;c.stroke();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();
+ c.font='11px Segoe UI,sans-serif';c.textAlign='center';const label=(txt,x,y)=>{c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';c.strokeText(txt,x,y);c.fillStyle='#fff';c.fillText(txt,x,y);};
+ label('Now',cx,14);const every=Math.ceil(29/st);s.forEach(([m,,p],i)=>{if(!i)return;const x=x0-i*st;c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=1;c.beginPath();c.moveTo(x,34);c.lineTo(x,Hh-20);c.stroke();if(i%every===0){const lx=Math.max(15,x);label('+'+m+'m',lx,14);label(p+'%',lx,28);}});
+ c.textAlign='left';[['Light',.25],['Heavy',.55],['Storm',.9]].forEach(([n,v],i)=>{c.fillStyle='rgb('+rainCol(v).map(Math.round)+')';c.fillRect(6+i*52,Hh-14,9,9);label(n,18+i*52,Hh-6);});}
+/* everything behind the pit decision, as plain data */
+function weather(){const f=F,wet=f.wx>=3,race=f.laps>1,left=race?Math.max(0,f.laps-f.lap):Infinity,lapMs=f.last>0?f.last:L.best<Infinity?L.best:median(R.cars.map(a=>a[5]).filter(t=>t>0)),next=change(R.fc,wet,lapMs),kind=kindOf(f.cmp),tyres=byTyre(),tr=wearTrend();
+ const wearIn=tr?Math.max(0,Math.floor((WEAR_LIMIT-tr.c)/tr.m-f.lap)):null,loss=pitLoss(),[head,why]=pitCall({kind,wx:f.wx,next,tyres,left,wearIn,loss:loss.v});
+ return{f,wet,race,left,next,kind,tyres,loss,head,why};}
+function slowWeather(){if(!F){$('#call').innerHTML='<div class="msg">Waiting for game data.</div>';['#cond','#grip','#wx'].forEach(q=>$(q).innerHTML='');return;}
+ const{f,wet,race,left,next,kind,tyres,loss,head,why}=weather();
+ $('#call').innerHTML='<b>'+head+'</b><p>'+why+'</p>'+(f.sc>0&&f.sc<3?'<p>The safety car is out, so a stop costs less time than usual. Pace and grip numbers are not reliable now.</p>':'')+'<p class="u">You are on '+KIND[kind]+', '+f.tAge+' laps old. A pit stop costs '+loss.v.toFixed(0)+' s ('+(loss.real?'measured':'assumed')+').</p>';
+ const end=R.fc[R.fc.length-1],trend=end?end[3]-f.tT:0,when=next?(next.l0!=null?next.l0+' to '+next.l1+' laps ('+next.t0+' to '+next.t1+' min)'+(race&&next.l0>=left?', after the finish':''):next.t0+' to '+next.t1+' min')+', '+(WX[next.w]||'').toLowerCase():'not in the forecast';
+ $('#cond').innerHTML=[['Now',WX[f.wx]||'--'],['Rain intensity',['None','Light','Heavy','Storm'][Math.max(0,f.wx-2)]||'--'],[wet?'Laps until dry':'Laps until rain',when],['Chance of rain then',next?next.p+'%':'--'],['Track temperature',f.tT+'°'+(end?', '+(trend?(trend>0?'rising ':'falling ')+Math.abs(trend)+'°':'steady')+' over '+end[0]+' min':'')],['Air temperature',f.aT+'°'],['Forecast type',f.fcA?'Approximate':'Exact'],['Safety car',['None','Full','Virtual','Formation lap'][f.sc]||'--']].map(([a,b])=>'<span class="l">'+a+'</span><span>'+b+'</span>').join('');
+ $('#grip').innerHTML='<table class="cmp num"><thead><tr><th>Tyre</th><th>Cars</th><th>Typical lap</th><th>Grip</th></tr></thead><tbody>'+Object.keys(KIND).map(k=>{const t=tyres[k];return'<tr><td>'+KIND[k]+(k===kind?' (you)':'')+'</td><td>'+t.n+'</td><td>'+(t.pace?sec3(t.pace):'--')+'</td><td>'+(t.grip==null?'--':Math.round(t.grip*100)+'%')+'</td></tr>';}).join('')+'<tr><td>Your car</td><td></td><td>'+(f.last>0?sec3(f.last):'--')+'</td><td>'+(C[R.me]&&C[R.me].gr!=null?Math.round(C[R.me].gr*100)+'%':'--')+'</td></tr></tbody></table><div class="msg">Grip is an estimate from corner speeds. 100% matches each driver\'s best lap.</div>';
+ $('#wx').innerHTML=R.fc.length?'<div class="u">Chance of rain</div><div class="fc num">'+R.fc.map(([t,w,p,tt,at])=>'<div><b>'+(t?'+'+t+' min':'Now')+'</b><div class="rn"><i style="height:'+p+'%"></i></div><b>'+p+'%</b><span>'+(WX[w]||'--')+'</span><span>'+tt+'° / '+at+'°</span></div>').join('')+'</div>':'<div class="msg">No forecast from the game yet.</div>';}
+/* tyres, cluster, condition */
+$('#tyg').innerHTML=[0,1,2,3].map(i=>'<div class="ty" id="ty'+i+'"><div class="r"><span>'+WN[i]+'</span><span id="tp'+i+'"></span></div><div class="r"><b id="ts'+i+'">--</b><span id="ti'+i+'"></span></div><div class="r"><span id="tb'+i+'"></span><span id="tw'+i+'"></span></div><div class="w"><i id="twb'+i+'" style="width:0"></i></div></div>').join('');
+const LE=$('#leds');for(let i=0;i<15;i++){const e=document.createElement('i');e.className=i<5?'g':i<10?'r':'b';LE.appendChild(e);}
+const CD=[['Engine temperature',f=>f.engT,'C',250]];
+/* damage: parts drawn on the car, then the faults the game reports */
+const DMGP=[['Front left wing','wFL'],['Front right wing','wFR'],['Rear wing','wR'],['Floor','floor'],['Diffuser','diff'],['Sidepods','pod'],['Engine','eDmg'],['Gearbox','gbox']];
+const dmgList=(f,all)=>[...DMGP.map(([n,k])=>[n,+f[k]||0]),...['Front left','Front right','Rear left','Rear right'].map((n,i)=>[n+' tyre',+(f.tDmg||[])[i]||0])].filter(x=>all||x[1]>0).sort((a,b)=>all?0:b[1]-a[1]),
+ faults=f=>[f.drsF&&'DRS fault',f.ersF&&'ERS fault'].filter(Boolean),dcol=v=>'hsl('+Math.round(95*(1-clamp(+v||0,0,100)/100))+' 85% 50%)';
+function drawDamage(f){const v={t0:0,t1:0,t2:0,t3:0};DMGP.forEach(([,k])=>v[k]=f[k]);(f.tDmg||[]).forEach((x,i)=>v['t'+i]=x);document.querySelectorAll('#car [data-k]').forEach(e=>e.style.fill=dcol(v[e.dataset.k]));
+ /* every part, always in the same order, so the numbers stay put */
+ const d=dmgList(f,true),html=d.map(([n,p])=>'<span><i style="background:'+dcol(p)+'"></i>'+n+'</span><span class="num">'+p+'%</span>').join('')+faults(f).map(n=>'<span style="color:var(--red)">'+n+'</span><span></span>').join('');
+ if($('#dmgl').innerHTML!==html)$('#dmgl').innerHTML=html;}
+/* top bar: session, time left and flag. Yellow, blue and red also light up the screen edge */
+const STYPE=['','Practice 1','Practice 2','Practice 3','Short practice','Qualifying 1','Qualifying 2','Qualifying 3','Short qualifying','One-shot qualifying','Sprint shootout 1','Sprint shootout 2','Sprint shootout 3','Short sprint shootout','One-shot sprint shootout','Race','Race 2','Race 3','Time trial'];
+const clock=s=>{const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x;};
+const flagOf=f=>f.red?['r','Red flag']:f.chq?['c','Chequered flag']:f.sc===1?['y','Safety car']:f.sc===2?['y','Virtual safety car']:f.sc===3?['n','Formation lap']:f.flag===3?['y','Yellow flag']:f.flag===2?['b','Blue flag']:f.flag===-1?['n','No flag data']:['g','Green'];
+console.assert(flagOf({red:1,sc:1})[0]==='r'&&flagOf({sc:2,flag:2})[1]==='Virtual safety car'&&flagOf({flag:2})[0]==='b'&&flagOf({flag:0})[0]==='g'&&clock(3605)==='1:00:05'&&clock(65)==='1:05','flag self-check');
+function topBar(f){const[k,txt]=flagOf(f),sess=[STYPE[f.sType],f.laps>1?'Lap '+f.lap+' / '+f.laps:'',f.tLeft>0?clock(f.tLeft)+' left':''].filter(Boolean).join(' · ');
+ if($('#sess').textContent!==sess)$('#sess').textContent=sess;const e=$('#flag');if(e.textContent!==txt){e.textContent=txt;e.className='flag '+k;$('#glow').className='yrb'.includes(k)?k:'';}}
+$('#cd').innerHTML='<div class="t">Damage</div><div class="dmg"><svg id="car" viewBox="0 0 100 200" aria-hidden="true"><path data-k="floor" d="M30 70h40l5 80-9 18H34l-9-18z"/><path data-k="pod" d="M26 82h13v50l-6 10h-7z"/><path data-k="pod" d="M74 82H61v50l6 10h7z"/><path data-k="eDmg" d="M42 62h16l3 32-3 54H42l-3-54z"/><ellipse class="ck" cx="50" cy="82" rx="5" ry="9"/><path class="ln" d="M46 22h8l3 40H43z"/><rect data-k="gbox" x="45" y="148" width="10" height="21"/><path data-k="diff" d="M34 170h32l-4 10H38z"/><path data-k="wFL" d="M6 9h42v13H10z"/><path data-k="wFR" d="M94 9H52v13h38z"/><path data-k="wR" d="M23 182h54v11H23z"/><path class="ln" d="M22 42l21-4M22 52l21 4M78 42l-21-4M78 52l-21 4M22 156l20-4M22 166l20-2M78 156l-20-4M78 166l-20-2"/><rect data-k="t0" x="8" y="32" width="14" height="28" rx="3"/><rect data-k="t1" x="78" y="32" width="14" height="28" rx="3"/><rect data-k="t2" x="5" y="145" width="17" height="31" rx="3"/><rect data-k="t3" x="78" y="145" width="17" height="31" rx="3"/></svg><div id="dmgl"></div></div><div class="t">Temperature</div>'+CD.map((r,i)=>'<span class="l">'+r[0]+'</span><div class="bar"><i id="cb'+i+'"></i></div><span class="num" id="cv'+i+'">--</span>').join('')+'<div class="t">Session</div><span class="l">Weather</span><span></span><span id="x_wx">--</span><span class="l">Track / air</span><span></span><span class="num" id="x_t">--</span><span class="l">Track length</span><span></span><span class="num" id="x_len">--</span><span class="l">Traction / ABS</span><span></span><span id="x_as">--</span><span class="l">Fuel mix</span><span></span><span id="x_mix">--</span><span class="l">Tyre damage FL FR RL RR</span><span></span><span class="num" id="x_td">--</span>';
+function update(){if(!F)return;const f=F,s=(id,v)=>{$(id).textContent=v};
+ s('#gear',f.gear<0?'R':f.gear===0?'N':f.gear);s('#spd',f.spd);s('#rpm',f.rpm);s('#posn',f.pos?'P'+f.pos:'P-');
+ const lit=Math.round(f.revPct/100*15);[...LE.children].forEach((e,i)=>e.classList.toggle('on',i<lit));
+ const dr=$('#drs');dr.className='badge'+(f.drs?' on':f.drsOk?' av':'');
+ s('#lapn',f.lap+(f.laps?' / '+f.laps:''));s('#cur',FMT(f.cur));s('#last',FMT(f.last));s('#best',FMT(L.best===Infinity?0:L.best));
+ const dl=$('#dl');if(L.delta==null){dl.textContent='--';dl.style.color='';}else{dl.textContent=(L.delta>0?'+':'-')+Math.abs(L.delta).toFixed(3);dl.style.color=L.delta>0?'var(--red)':'var(--grn)';}
+ const secT=[f.s1,f.s2];for(let i=0;i<3;i++){const e=$('#s'+i);let cl='sec';if(i<f.sec){const t=secT[i];cl+=L.sb[i]===Infinity?' n':t<=L.sb[i]?' p':' y';}else if(i===f.sec)cl+=' cur';e.className=cl;}
+ const cp=CMP[f.cmp]||['?','#888'];$('#comp').style.borderColor=cp[1];$('#comp').textContent=cp[0];s('#cage',f.tAge+' laps old');
+ s('#emode',ERSM[f.ersMode]||'--');s('#ersp',Math.round(f.ers/4e6*100)+'%');s('#ersu',(f.ersDep/1e6).toFixed(1)+' of 4.0 MJ');$('#ersb').style.width=clamp(f.ers/4e6*100,0,100)+'%';$('#ersb').style.background=f.ersMode===3?'var(--pur)':'var(--blu)';
+ s('#fuel',f.fuel!=null?f.fuel.toFixed(1)+' kg':'--');s('#fl',(f.fuelLaps!=null?f.fuelLaps.toFixed(1)+' laps':'')+(f.flow!=null?' · '+f.flow.toFixed(1)+' kg/h':''));s('#bias',f.bias+'%');
+ for(let i=0;i<4;i++){const e=$('#ty'+i);e.className='ty '+colorFor(f.tS[i],0,75,105,118);s('#ts'+i,f.tS[i]+'°');s('#ti'+i,f.tI[i]+'° in');s('#tb'+i,f.bT[i]+'° brk · '+(f.tP[i]!=null?f.tP[i].toFixed(1):'--')+' psi');s('#tw'+i,(f.wear[i]!=null?f.wear[i].toFixed(0):'--')+'% wear');$('#twb'+i).style.width=clamp(f.wear[i]||0,0,100)+'%';}
+ drawDamage(f);CD.forEach((r,i)=>{const v=r[1](f),mx=r[3]||100;s('#cv'+i,v+(r[2]==='%'?'%':'°'));const b=$('#cb'+i);b.style.width=clamp(v/mx*100,0,100)+'%';b.style.background=v/mx>.5?'var(--red)':v/mx>.2?'var(--yel)':'var(--grn)';});
+ s('#x_wx',WX[f.wx]||'--');s('#x_t',f.tT+'° / '+f.aT+'°');s('#x_len',f.len?f.len+' m':'--');s('#x_as',(TC[f.tc]||'--')+' / '+(f.abs?'On':'Off'));s('#x_mix',MIX[f.mix]||'--');s('#x_td',f.tDmg.join('% ')+'%');
+}
+/* ---------------- race engineer ----------------
+   Short questions are answered straight from the race data. Longer ones go to a language model running on this PC (see /ask in F1Bridge). */
+const cap=s=>s.toLowerCase().replace(/(^|[\s-])\S/g,c=>c.toUpperCase()),nm=i=>cap(nameOf(i)),plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const sec=x=>Math.abs(x).toFixed(1)+' seconds',laps=n=>n+(n===1?' lap':' laps');
+function rivalLine(a,mine){const best=timesOf(a.i),my=timesOf(R.me);
+ return nm(a.i)+' is P'+a.pos+(a.gap==null?'':', '+sec(a.gap)+(a.gap<0?' ahead':' behind'))+', on '+(CN[a.cmp]||'unknown')+' tyres that are '+laps(a.age)+' old, '+(a.stops?a.stops+(a.stops===1?' stop':' stops'):'no stops')+'.'+
+  (a.d==null?'':' Recent pace is '+Math.abs(a.d).toFixed(2)+' seconds a lap '+(a.d>0?'slower':'faster')+' than you.')+(best&&my?' Best lap is '+(Math.abs(best.t-my.t)/1000).toFixed(3)+' seconds '+(best.t>my.t?'slower':'faster')+' than yours.':'')+(a.note?' '+a.note+'.':'');}
+const NORACE='This session has no race distance, so I have no race numbers yet.';
+const near=(S,d)=>{const me=S.rivals.find(a=>a.i===R.me);return me&&S.rivals[S.rivals.indexOf(me)+d];};
+const BRIEF={
+ pit(S,w){if(!S.race)return NORACE;if(S.wet||/^(Pit now|Get ready)/.test(w.head))return w.head+'. '+w.why;const[h,y]=planText(S);return h+'. '+y;},
+ rejoin(S){const r=S.rejoin;if(!S.race)return NORACE;return r?'If you pit now you rejoin P'+r.pos+(r.ahead?', '+sec(r.ahead[1])+' behind '+cap(r.ahead[0]):'')+(r.behind?', '+sec(r.behind[1])+' ahead of '+cap(r.behind[0]):'')+'.':'I have no gaps yet, so I cannot tell where you rejoin.';},
+ gaps(S){if(!S.race)return NORACE;const me=S.rivals.find(a=>a.i===R.me),a=near(S,-1),b=near(S,1);return me?'You are P'+me.pos+'. '+(a?rivalLine(a):'Nobody is ahead.')+' '+(b?rivalLine(b):'Nobody is behind.'):'I have no positions yet.';},
+ tyres(S){const f=F,y=TY.length?TY[TY.length-1][1]:null,g=C[R.me]&&C[R.me].gr;return'You are on '+(CN[f.cmp]||'unknown')+' tyres, '+laps(f.tAge)+' old'+(y==null?'':', the most worn at '+Math.round(y)+' percent')+'.'+(S.race&&S.curLife<99?' They should last about '+laps(Math.max(0,S.curLife))+' more.':'')+(g?' Grip is about '+Math.round(g*100)+' percent of your best lap.':'');},
+ fuel(S){return(F.fuel!=null?'You have '+F.fuel.toFixed(1)+' kilos of fuel. ':'')+(!S.race||S.fuelSpare==null?'It is not known yet whether that is enough to finish.':S.fuelSpare>=0?'That is '+S.fuelSpare.toFixed(1)+' laps more than you need.':'You are '+(-S.fuelSpare).toFixed(1)+' laps short. Save fuel.');},
+ rain(S,w){const n=w.next,what=w.wet?'It should dry up':'Rain is expected';return'It is '+(WX[F.wx]||'unknown').toLowerCase()+' now. '+(n?what+' in '+(n.l0!=null?n.l0+' to '+n.l1+' laps':n.t0+' to '+n.t1+' minutes')+(w.wet?'.':', with a '+n.p+' percent chance.'):'No change in the forecast.')+' Track is '+F.tT+' degrees.';},
+ safety(S){return F.sc===1||F.sc===2?'The '+(F.sc===2?'virtual ':'')+'safety car is out.'+(S.race?' A stop now costs about '+S.lossNow.toFixed(0)+' seconds.':''):'No safety car.';},
+ damage(){const d=dmgList(F).map(x=>x[0]+' '+x[1]+' percent').concat(faults(F));return d.length?d.join(', ')+'.':'No damage.';},
+ battery(){return'Battery is at '+Math.round(F.ers/4e4)+' percent, mode '+(ERSM[F.ersMode]||'unknown').toLowerCase()+'. You have used '+(F.ersDep/1e6).toFixed(1)+' of 4 megajoules this lap.';},
+ pace(){const b=timesOf(R.me);return F.last>0?'Your last lap was '+FMT(F.last)+(b?' and your best is '+FMT(b.t):'')+'.':'You have not set a lap time yet.';},
+ losing(){const rv=rival(),a=bestOf(R.me),b=bestOf(rv);if(!T.o||!a||!b)return'I need a full clean lap from you and one other driver first.';const t=advise(a,b,nm(rv)).slice(0,2);
+  return t.length?'Compared with '+nm(rv)+': '+t.map(x=>x.n+', '+(x.loss/1000).toFixed(2)+' seconds lost. '+x.tips[0]).join(' '):'You lose no time to '+nm(rv)+' in any corner.';},
+ laps(S){return S.race?'Lap '+F.lap+' of '+F.laps+', '+laps(S.left)+' to go counting this one.':'You are on lap '+F.lap+'.';}};
+/* first match wins, so the more specific questions come first */
+const INTENT=[[/\b(rejoin|come out|traffic)\b/,'rejoin'],[/\b(box|pit|pitting|stop|strategy|plan)\b/,'pit'],[/\b(rain|raining|weather|wet|dry|radar|forecast)\b/,'rain'],[/\b(safety car|vsc)\b/,'safety'],[/\b(damage|wings?|engine)\b/,'damage'],[/\b(battery|ers|deploy)\b/,'battery'],[/\bfuel\b/,'fuel'],[/\b(tyres?|tires?|wear|grip)\b/,'tyres'],
+ [/\b(los(e|ing)|slow|slower|improve|faster|quicker|gain)\b/,'losing'],[/\b(gaps?|ahead|behind|position|undercut|who)\b/,'gaps'],[/\b(pace|lap ?times?|last lap|best lap)\b/,'pace'],[/\blaps?\b/,'laps']];
+const route=q=>(INTENT.find(([r])=>r.test(q))||[])[1];
+console.assert(route('should i box now')==='pit'&&route('where do i come out if i pit')==='rejoin'&&route('when will it rain')==='rain'&&route('gap behind')==='gaps'&&route('where am i losing time')==='losing'&&route('how many laps left')==='laps'&&route('tell me a joke')===undefined,'question self-check');
+/* the answer from data, or null when no topic or driver is recognised */
+function fromData(q){q=plain(q);const S=strategy(),w=weather(),words=q.split(/[^a-z0-9]+/);
+ const who=S.race&&S.rivals.find(a=>a.i!==R.me&&plain(a.name).length>2&&plain(a.name).split(/[^a-z0-9]+/).some(n=>n.length>2&&words.includes(n)));if(who)return rivalLine(who);
+ const k=route(q);return k?BRIEF[k](S,w):null;}
+function facts(){const S=strategy(),w=weather();return Object.values(BRIEF).map(b=>b(S,w)).concat(S.race?S.rivals.filter(a=>a.i!==R.me).map(a=>rivalLine(a)):[]).filter((x,i,a)=>a.indexOf(x)===i).join('\n');}
+const TALK=[]; /* last questions and answers, so the model can follow a conversation */
+function log(who,text,note){const l=$('#e_log'),d=document.createElement('div');d.className='m '+(who==='You'?'you':'');const b=document.createElement('b'),p=document.createElement('span'),s=document.createElement('i');b.textContent=who;p.textContent=text;s.textContent=note||'';d.append(b,p,s);l.append(d);while(l.children.length>100)l.firstChild.remove();l.scrollTop=l.scrollHeight;}
+function say(t){if(!$('#e_say').checked||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t.replace(/(\d) s\b/g,'$1 seconds').replace(/\bP(\d)/g,'P $1'));u.lang='en-GB';u.rate=1.1;speechSynthesis.speak(u);}
+function reply(text,note){log('Engineer',text,note);say(text);}
+async function askModel(q){const r=await fetch(BRIDGE+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(45000),body:JSON.stringify([
+  {role:'system',content:'You are my Formula 1 race engineer, talking to me on the radio while I race in the game F1 24. Answer in one or two short, plain sentences. Take every number and driver from the facts below. If the facts do not cover the question, say you do not have that data. Never invent race data. For real-world results, seasons or statistics, say you only know this race.\n\nFacts right now:\n'+facts()},...TALK.slice(-6),{role:'user',content:q}])});
+ if(!r.ok)throw Error(r.status===404?'model':'offline');const t=(await r.json()).message.content.trim();if(!t)throw Error('empty');return t;}
+async function ask(q){q=q.trim();if(!q)return;log('You',q);if(!F){reply('I have no data from the game yet.');return;}
+ const data=fromData(q);let a=data,note='from your race data';
+ if(!data||q.split(/\s+/).length>7||/^(why|what if|explain)\b/i.test(q)){$('#e_state').textContent='Thinking...';
+  try{a=await askModel(q);note='local AI model';$('#e_state').textContent='';}
+  catch(e){$('#e_state').textContent=e.name==='TimeoutError'?'The AI model is still loading. Try again in a minute.':e.message==='model'?'Ollama is running, but the model is not downloaded.':'The local AI model is not answering, so only race-data answers work.';note=data?note:'';a=data||'I can only answer that with the local AI model, and it is not ready. Ask me about pit stops, tyres, fuel, gaps, rain, damage, battery, pace or any driver.';}}
+ TALK.push({role:'user',content:q},{role:'assistant',content:a});if(TALK.length>6)TALK.splice(0,2);reply(a,note);}
+/* radio calls: spoken when something becomes true, at most once every 3 laps each */
+function radio(){if(!F)return;const S=strategy(),w=weather(),f=F,E=[];
+ E.push(['sc',f.sc===1,BRIEF.safety(S)],['vsc',f.sc===2,'Virtual safety car. Watch your delta.'],['green',f.sc===0,'Safety car is in. Green flag.'],['wet',w.wet,'It is raining. '+w.head+'.'],['dry',!w.wet,'The rain has stopped. '+w.head+'.'],['wing',Math.max(f.wFL,f.wFR)>=20,BRIEF.damage()]);
+ if(S.race){const a=near(S,-1),b=near(S,1),p=S.list[0];
+  E.push(['box',/^Pit now/.test(w.head)||!!p&&p.n.length>1&&p.n[0]===1,'Box, box. '+BRIEF.pit(S,w)],['rain',!w.wet&&!!w.next&&w.next.l1!=null&&w.next.l1<=5&&w.next.l0<S.left,BRIEF.rain(S,w)],['fuel',S.fuelSpare!=null&&S.fuelSpare<-.2,BRIEF.fuel(S)],['tyres',S.curLife<=2&&S.left>S.curLife,BRIEF.tyres(S)],
+   ['drs',!!a&&a.gap>-1&&a.gap<0,a?nm(a.i)+' is within a second. Go and get them.':''],['defend',!!b&&b.gap<1&&b.gap>0,b?nm(b.i)+' is within a second behind. Defend.':'']);
+  for(const i in RADIO.near){const c=S.rivals.find(x=>x.i===+i);if(c&&c.stops>RADIO.near[i])E.push(['pit'+i,true,nm(+i)+' has pitted, now on '+(CN[c.cmp]||'new')+' tyres.']);}
+  RADIO.near={};[a,b].forEach(x=>{if(x)RADIO.near[x.i]=x.stops;});}
+ const first=!RADIO.was,was=RADIO.was||{};RADIO.was={};
+ for(const[k,on,text]of E){RADIO.was[k]=on;if(first||!on||was[k]||f.lap-RADIO.said[k]<3&&f.lap>=RADIO.said[k])continue;RADIO.said[k]=f.lap;if($('#e_auto').checked)reply(text,'radio call');}}
+$('#e_form').onsubmit=e=>{e.preventDefault();const i=$('#e_q');ask(i.value);i.value='';};
+$('#e_quick').onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent);};
+$('#e_say').onchange=e=>{if(!e.target.checked&&window.speechSynthesis)speechSynthesis.cancel();};
+/* hands-free voice: a phrase counts only after the word "engineer" */
+{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#e_mic');let on=false,rec=null;const set=(v,t)=>{on=v;b.setAttribute('aria-pressed',v);b.textContent=v?'Stop listening':'Start listening';$('#e_heard').textContent=t;};
+ if(!SR){b.disabled=true;$('#e_heard').textContent='This browser has no speech recognition. Use Chrome or Edge, or type.';}
+ else b.onclick=()=>{if(on){set(false,'');rec.stop();return;}rec=new SR();rec.continuous=true;rec.lang='en-US';set(true,'Say "Engineer", then your question.');
+  rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!e.results[i].isFinal||window.speechSynthesis&&speechSynthesis.speaking)continue;const t=e.results[i][0].transcript,m=t.match(/\bengineer\b[\s,.]*(.+)/i);$('#e_heard').textContent='Heard: '+t;if(m)ask(m[1]);}};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture')set(false,'The microphone is blocked or missing. Allow it in the browser and try again.');};
+  rec.onend=()=>{if(on)setTimeout(()=>{if(on)rec.start();},300);};rec.start();};}
+/* ---------------- loop ---------------- */
+let lastRadio=0,lastRate=0,lastFrame=0;
+function loop(){const t=now(),tEnd=paused?pausedAt:t;
+ if(t-lastRate>=1){rate=rateN/(t-lastRate);rateN=0;lastRate=t;if($('#m1').hidden&&!paused)slow();$('#rate').textContent=rate.toFixed(0)+' Hz';$('#cnt').textContent=total+' frames';
+  if(mode==='live'&&total>0){const stale=t-(H.length?H[H.length-1].ts:0)>2;setStatus(stale?'No game data for 2 s. Is the game paused or UDP telemetry off?':'Live from F1 24 via bridge','ok'+(stale?'':''),stale?'Signal lost':'Live');if(stale)$('#pill').className='pill wait';}}
+ if(!$('#m2').hidden){drawMap();drawTrace();}else if(!$('#m3').hidden){drawRadar();drawTyres();}else if(!$('#m1').hidden){if(H.length)update();[gA,gB,gC,gE].forEach(g=>drawGraph(g,tEnd));drawGG();}
+ requestAnimationFrame(loop);}
+connectLive();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
