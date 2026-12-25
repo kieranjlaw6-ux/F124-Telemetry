@@ -161,9 +161,9 @@ main[hidden]{display:none}
   </div>
   <div class="col" style="grid-template-rows:auto 1fr">
    <section class="pane"><div class="tt"><span>Quick Questions</span></div><div class="es"><div id="e_quick"><button type="button" class="eb">Should I pit?</button><button type="button" class="eb">Where do I rejoin?</button><button type="button" class="eb">Gaps</button><button type="button" class="eb">How are my tyres?</button><button type="button" class="eb">Fuel</button><button type="button" class="eb">Will it rain?</button><button type="button" class="eb">Where am I losing time?</button><button type="button" class="eb">Any damage?</button><button type="button" class="eb">Battery</button></div></div></section>
-   <section class="pane"><div class="tt"><span>Radio</span></div><div class="bd es"><label><input type="checkbox" id="e_say" checked> Speak answers out loud</label><label><input type="checkbox" id="e_auto" checked> Call me on the radio when something happens</label>
+   <section class="pane"><div class="tt"><span>Radio</span></div><div class="bd es"><label><input type="checkbox" id="e_say" checked> Speak answers out loud</label><label>Voice <select id="e_voice" class="eb" style="max-width:100%"></select></label><label><input type="checkbox" id="e_auto" checked> Call me on the radio when something happens</label>
     <div><button type="button" class="eb" id="e_mic" aria-pressed="false">Start listening</button></div><div id="e_heard" aria-live="polite"></div>
-    <div class="u">Voice typing is done by your browser. Chrome and Edge send the sound to Google or Microsoft to turn it into text. The answers are made on this PC.</div></div></section>
+    <div class="u">Voice typing is done by your browser. Chrome and Edge send the sound to Google or Microsoft to turn it into text. The answers are made on this PC, but a voice marked online sends their text to Google or Microsoft to be spoken, and the default voice may be one of those.</div></div></section>
   </div>
  </main>
  <dialog id="setup" aria-labelledby="setup_t"><h2 id="setup_t">Connect to your game</h2>
@@ -642,10 +642,13 @@ function fromData(q){q=plain(q);const S=strategy(),w=weather(),words=q.split(/[^
 function facts(){const S=strategy(),w=weather();return Object.values(BRIEF).map(b=>b(S,w)).concat(S.race?S.rivals.filter(a=>a.i!==R.me).map(a=>rivalLine(a)):[]).filter((x,i,a)=>a.indexOf(x)===i).join('\n');}
 const TALK=[]; /* last questions and answers, so the model can follow a conversation */
 function log(who,text,note){const l=$('#e_log'),d=document.createElement('div');d.className='m '+(who==='You'?'you':'');const b=document.createElement('b'),p=document.createElement('span'),s=document.createElement('i');b.textContent=who;p.textContent=text;s.textContent=note||'';d.append(b,p,s);l.append(d);while(l.children.length>100)l.firstChild.remove();l.scrollTop=l.scrollHeight;}
-function say(t){if(!$('#e_say').checked||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t.replace(/(\d) s\b/g,'$1 seconds').replace(/\bP(\d)/g,'P $1'));u.lang='en-GB';u.rate=1.1;speechSynthesis.speak(u);}
+const voices=()=>window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^en\b/i.test(v.lang)):[];
+/* default voice: a British man in Edge, Chrome or Windows, else a male Windows voice */
+const calm=all=>[/Ryan/,/UK English Male/,/George/,/Microsoft Mark/].map(n=>all.find(v=>n.test(v.name))).find(Boolean);
+function say(t){if(!$('#e_say').checked||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t.replace(/(\d) s\b/g,'$1 seconds').replace(/\bP(\d)/g,'P $1'));u.lang='en-GB';const all=voices(),v=all.find(v=>v.voiceURI===$('#e_voice').value)||calm(all);if(v){u.voice=v;u.lang=v.lang;}u.rate=1;u.pitch=.95;speechSynthesis.speak(u);}
 function reply(text,note){log('Engineer',text,note);say(text);}
 async function askModel(q){const r=await fetch(BRIDGE+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(45000),body:JSON.stringify([
-  {role:'system',content:'You are my Formula 1 race engineer, talking to me on the radio while I race in the game F1 24. Answer in one or two short, plain sentences. Take every number and driver from the facts below. If the facts do not cover the question, say you do not have that data. Never invent race data. For real-world results, seasons or statistics, say you only know this race.\n\nFacts right now:\n'+facts()},...TALK.slice(-6),{role:'user',content:q}])});
+  {role:'system',content:'You are my Formula 1 race engineer, talking to me on the radio while I race in the game F1 24. Answer in one or two short, plain sentences. Sound like an experienced British race engineer: calm, dry and direct, with no cheering, filler or exclamation marks. Take every number and driver from the facts below. If the facts do not cover the question, say you do not have that data. Never invent race data. For real-world results, seasons or statistics, say you only know this race.\n\nFacts right now:\n'+facts()},...TALK.slice(-6),{role:'user',content:q}])});
  if(!r.ok)throw Error(r.status===404?'model':'offline');const t=(await r.json()).message.content.trim();if(!t)throw Error('empty');return t;}
 async function ask(q){q=q.trim();if(!q)return;log('You',q);if(!F){reply('I have no data from the game yet.');return;}
  const data=fromData(q);let a=data,note='from your race data';
@@ -665,14 +668,32 @@ function radio(){if(!F)return;const S=strategy(),w=weather(),f=F,E=[];
  for(const[k,on,text]of E){RADIO.was[k]=on;if(first||!on||was[k]||f.lap-RADIO.said[k]<3&&f.lap>=RADIO.said[k])continue;RADIO.said[k]=f.lap;if($('#e_auto').checked)reply(text,'radio call');}}
 $('#e_form').onsubmit=e=>{e.preventDefault();const i=$('#e_q');ask(i.value);i.value='';};
 $('#e_quick').onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent);};
+/* the browser loads its voices late, so the menu is filled again when they arrive */
+function fillVoices(){const s=$('#e_voice');s.replaceChildren(new Option('Race engineer (calm, British if available)',''),...voices().map(v=>new Option(v.name+' · '+v.lang+(v.localService?'':' · online'),v.voiceURI)));s.value=localStorage.getItem('voice')||'';if(s.selectedIndex<0)s.value='';}
+fillVoices();if(window.speechSynthesis)speechSynthesis.addEventListener('voiceschanged',fillVoices);
+$('#e_voice').onchange=e=>{localStorage.setItem('voice',e.target.value);if(window.speechSynthesis)speechSynthesis.cancel();say('Radio check. Box this lap, box box.');};
 $('#e_say').onchange=e=>{if(!e.target.checked&&window.speechSynthesis)speechSynthesis.cancel();};
-/* hands-free voice: a phrase counts only after the word "engineer" */
+/* hands-free voice. question(): what to ask, '' for "Engineer" alone, null for speech that is not for the engineer.
+   open = the button was just clicked or "Engineer" was just said; talked = the engineer's own voice may be in it */
+function question(t,open,talked){const m=t.match(/\bengineer(?:s|ing)?\b[\s,.?!]*(.*)/i);return m?m[1].trim():open&&!talked?t.trim():null;}
+console.assert(question('Engineer, fuel',false,true)==='fuel'&&question('engineer',false,false)===''&&question('my fuel',true,false)==='my fuel'&&question('my fuel',false,false)===null&&question('my fuel',true,true)===null,'voice self-check');
 {const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#e_mic');let on=false,rec=null;const set=(v,t)=>{on=v;b.setAttribute('aria-pressed',v);b.textContent=v?'Stop listening':'Start listening';$('#e_heard').textContent=t;};
- if(!SR){b.disabled=true;$('#e_heard').textContent='This browser has no speech recognition. Use Chrome or Edge, or type.';}
- else b.onclick=()=>{if(on){set(false,'');rec.stop();return;}rec=new SR();rec.continuous=true;rec.lang='en-US';set(true,'Say "Engineer", then your question.');
-  rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!e.results[i].isFinal||window.speechSynthesis&&speechSynthesis.speaking)continue;const t=e.results[i][0].transcript,m=t.match(/\bengineer\b[\s,.]*(.+)/i);$('#e_heard').textContent='Heard: '+t;if(m)ask(m[1]);}};
-  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture')set(false,'The microphone is blocked or missing. Allow it in the browser and try again.');};
-  rec.onend=()=>{if(on)setTimeout(()=>{if(on)rec.start();},300);};rec.start();};}
+ let said='',last=-1,sent=-1,talked=false,open=0,timer;
+ const flush=()=>{clearTimeout(timer);if(!said)return;const t=said,q=question(t,Date.now()<open,talked);said='';sent=last;talked=false;
+  if(q===null){$('#e_heard').textContent='Heard: '+t+' (start with "Engineer" to ask)';return;}
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  if(!q){open=Date.now()+10000;$('#e_heard').textContent='Go ahead, I am listening.';return;}
+  open=0;$('#e_heard').textContent='Sent: '+q;ask(q);};
+ if(!isSecureContext){b.disabled=true;$('#e_heard').textContent='Browsers only allow the microphone on this PC (localhost) or on the https website. Type your question here instead.';}
+ else if(!SR){b.disabled=true;$('#e_heard').textContent='This browser has no speech recognition. Use Chrome or Edge, or type.';}
+ else b.onclick=()=>{if(on){set(false,'');rec.stop();return;}rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang='en-US';sent=-1;open=Date.now()+15000;set(true,'Ask your question now. After that, start each one with "Engineer".');
+  /* browsers split a sentence or never mark it finished, so join what is not sent yet and send it after a pause.
+     shortcut: other people talking nearby delays sending, add a time limit if that happens */
+  rec.onresult=e=>{const n=e.results.length-1;if(n<=sent)return;said=[...e.results].slice(sent+1).map(x=>x[0].transcript.trim()).join(' ');last=n;talked=talked||!!window.speechSynthesis&&speechSynthesis.speaking;
+   $('#e_heard').textContent='Heard: '+said+' …';clearTimeout(timer);timer=setTimeout(flush,1500);};
+  rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return; /* normal: it starts again by itself */
+   set(false,e.error==='not-allowed'||e.error==='audio-capture'?'The microphone is blocked or missing. Allow it in the browser and try again.':'This browser could not reach its speech service ('+e.error+'). Open this page in Chrome or Edge, check the internet connection, and try again.');};
+  rec.onend=()=>{flush();sent=-1;if(on)setTimeout(()=>{if(on)rec.start();},300);};rec.start();};}
 /* ---------------- loop ---------------- */
 let lastRadio=0,lastRate=0,lastFrame=0;
 function loop(){const t=now(),tEnd=paused?pausedAt:t;
