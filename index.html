@@ -146,7 +146,7 @@ main[hidden]{display:none}
  </main>
  <main id="m4" hidden>
   <div class="col" style="grid-template-rows:62% 1fr">
-   <section class="pane"><div class="tt"><span>Strategy Plan</span><span class="u">fastest way to the finish</span></div><div class="bd call" id="plan" aria-live="polite"></div></section>
+   <section class="pane"><div class="tt"><span>Strategy Plan</span><span class="u">fastest way to the finish</span></div><form id="pre" class="es"><div><label>Next race <select id="p_track" class="eb"></select></label> <label>Length <select id="p_len" class="eb"><option value="3">3 laps</option><option value="5">5 laps</option><option value="25%">25%</option><option value="35%">35%</option><option value="50%">50%</option><option value="100%">100%</option></select></label> <label>Weather <select id="p_wx" class="eb"><option value="dry">Dry</option><option value="later">Rain later</option><option value="light">Light rain at the start</option><option value="heavy">Heavy rain at the start</option></select></label> <button class="eb">Plan this race</button></div></form><div class="bd call" id="plan" aria-live="polite"></div></section>
    <section class="pane"><div class="tt"><span>If You Pit Now, and Fuel</span></div><div class="bd"><div class="cd num" id="pitnow" style="grid-template-columns:auto 1fr"></div></div></section>
   </div>
   <div class="col" style="grid-template-rows:1fr 1fr">
@@ -162,14 +162,15 @@ main[hidden]{display:none}
   <div class="col" style="grid-template-rows:auto 1fr">
    <section class="pane"><div class="tt"><span>Quick Questions</span></div><div class="es"><div id="e_quick"><button type="button" class="eb">Should I pit?</button><button type="button" class="eb">Where do I rejoin?</button><button type="button" class="eb">Gaps</button><button type="button" class="eb">How are my tyres?</button><button type="button" class="eb">Fuel</button><button type="button" class="eb">Will it rain?</button><button type="button" class="eb">Where am I losing time?</button><button type="button" class="eb">Any damage?</button><button type="button" class="eb">Battery</button></div></div></section>
    <section class="pane"><div class="tt"><span>Radio</span></div><div class="bd es"><label><input type="checkbox" id="e_say" checked> Speak answers out loud</label><label>Voice <select id="e_voice" class="eb" style="max-width:100%"></select></label><label><input type="checkbox" id="e_auto" checked> Call me on the radio when something happens</label>
-    <div><button type="button" class="eb" id="e_mic" aria-pressed="false">Start listening</button></div><div id="e_heard" aria-live="polite"></div>
+    <div><button type="button" class="eb" id="e_mic" aria-pressed="false">Talk</button></div><div id="e_heard" aria-live="polite"></div>
+    <div class="u">Radio button on your wheel: in F1 24, open the control settings and map <b>UDP Action 1</b> to a free button. Press it, wait for the beep, then ask. A low beep means the microphone did not start, so press again. Keep this page visible. Click Talk once first, so the browser allows the microphone and sound.</div>
     <div class="u">Voice typing is done by your browser. Chrome and Edge send the sound to Google or Microsoft to turn it into text. The answers are made on this PC, but a voice marked online sends their text to Google or Microsoft to be spoken, and the default voice may be one of those.</div></div></section>
   </div>
  </main>
  <dialog id="setup" aria-labelledby="setup_t"><h2 id="setup_t">Connect to your game</h2>
-  <p>The game sends telemetry only to the PC it runs on, so a small free program, the bridge, passes it to this page.</p>
+  <p>A web page cannot receive data from the game, so a small free program on your PC, the bridge, passes it to this page. It works with F1 24 on PC, PS5 and Xbox.</p>
   <ol><li><a id="setup_dl" href="F1-Telemetry-Bridge-windows.zip" download>Download the bridge</a> for Windows, unzip it and run <b>F1 Telemetry Bridge.exe</b>. Allow it on private networks if Windows asks.</li>
-   <li>In F1 24: Settings, Telemetry Settings: UDP Telemetry <b>On</b>, IP <b>127.0.0.1</b>, port <b>20777</b>, format <b>2024</b>.</li>
+   <li>In F1 24: Settings, Telemetry Settings: UDP Telemetry <b>On</b>, port <b>20777</b>, format <b>2024</b>. IP address: on <b>PS5 or Xbox</b>, the one the bridge window shows; if the game runs on this PC, <b>127.0.0.1</b>. The console and this PC must be on the same home network.</li>
    <li>Reload this page. If the browser asks to let this site reach other apps or devices on your network, allow it. Use Chrome or Edge.</li>
    <li>For the AI race engineer, install <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a> and run <code>ollama pull gemma3:4b</code>. Without it, the engineer still answers from your race data.</li></ol>
   <p class="u">To watch on a phone or tablet, open the Wi-Fi address that the bridge prints when it starts.</p>
@@ -204,10 +205,11 @@ const BIN=10,WEAR_LIMIT=70; /* BIN: metres per trace point. WEAR_LIMIT: % wear u
 function resetCars(){C={};TY=[];HI={};FU=[];RADIO={near:{},said:{},was:null};}
 const GG=[];
 function resetAll(){resetCars();UID=null;T.track=null;T.o=null;T.t=Infinity;T.p=[];T.pts=[];T.seg=[];H.length=0;GG.length=0;Object.assign(L,{lap:-1,inv:false,trace:[],best:Infinity,bestTrace:null,sb:[Infinity,Infinity,Infinity],s1:0,s2:0,delta:null});F=null;total=0;}
-function push(f){R={cars:f.cars||[],names:f.names||[],fc:f.fc||[],me:f.me,best:{},sets:f.sets||[]};for(const[i,t,...s]of f.bests||[])R.best[i]={t,s};if(f.uid!==UID){UID=f.uid;resetCars();}
+function push(f){if(f.radio>lastPress)talk();lastPress=f.radio;
+ R={cars:f.cars||[],names:f.names||[],fc:f.fc||[],me:f.me,best:{},sets:f.sets||[]};for(const[i,t,...s]of f.bests||[])R.best[i]={t,s};if(f.uid!==UID){UID=f.uid;resetCars();}
  if(f.hist&&f.hist.length)HI[f.hist[0]]={laps:f.hist[1],stints:f.hist[2]};
  delete f.hist;delete f.sets;delete f.cars;delete f.names;delete f.fc;delete f.bests;delete f.uid; /* keep the 60000-frame history and the CSV small */
- f.ts=now();F=f;topBar(f);H.push(f);if(H.length>60000)H.splice(0,6000);total++;rateN++;
+ f.ts=now()-(f.age||0)/1000;delete f.age;F=f;topBar(f);H.push(f);if(H.length>60000)H.splice(0,6000);total++;rateN++;
  /* lap tracking, best lap and delta from real lap distance and lap time */
  if(f.lap!==L.lap){if(L.lap>0&&f.lap===L.lap+1&&f.last>0){const s3=f.last-L.s1-L.s2;if(!L.inv){if(f.last<L.best){L.best=f.last;L.bestTrace=L.trace;}[L.s1,L.s2,s3].forEach((t,i)=>{if(t>0&&t<L.sb[i])L.sb[i]=t;});}}
   L.lap=f.lap;L.trace=[];L.inv=false;L.s1=0;L.s2=0;}
@@ -220,7 +222,7 @@ function push(f){R={cars:f.cars||[],names:f.names||[],fc:f.fc||[],me:f.me,best:{
  const mf=(R.cars.find(a=>a[0]===R.me)||[])[8];if(b>=0&&!(mf&26)&&(T.o||!(mf&1)))T.pts[b]=[f.x,f.z,f.spd];
  GG.push([f.gLat,f.gLong,f.spd]);if(GG.length>3000)GG.shift();
  /* driven by game data, because browsers stop the drawing loop when the page is hidden behind the game */
- if(f.ts-lastRadio>=1){lastRadio=f.ts;updateGrip();radio();saveTrack();}}
+ if(f.ts-lastRadio>=1){lastRadio=f.ts;updateGrip();radio();saveTrack();saveSets(f);}}
 /* ---------------- race: every car's lap, cut into sectors, corners and straights ---------------- */
 function trackCars(len){const nb=Math.floor(len/BIN);if(!nb)return;
  for(const[i,,lap,d,cur,last,s1,s2,flags,x,z,,,dep,v,th,br]of R.cars){let c=C[i];
@@ -352,7 +354,7 @@ function connectLive(){stopSources();mode='live';$('#b_live').setAttribute('aria
  const url=BRIDGE+'/stream';
  setStatus('Connecting to '+url,'wait','Connecting');
  es=new EventSource(url);es.onopen=()=>{$('#setup').close();setStatus('Bridge connected. Waiting for F1 24 packets: UDP telemetry on, port 20777, format 2024.','wait','Waiting for game');};
- es.onmessage=e=>{try{push(JSON.parse(e.data));}catch(_){}};
+ es.onmessage=e=>{try{push(JSON.parse(e.data));}catch(x){console.error(x);}};
  es.onerror=()=>{setStatus('Bridge not reachable at '+url+'. Start the F1 Telemetry Bridge on this PC, or use Demo lap.','bad','No bridge');if(location.protocol==='https:'&&!setupSeen){setupSeen=true;$('#setup').showModal();}};}
 let setupSeen=false;$('#setup_demo').onclick=()=>{$('#setup').close();startDemo();};
 function startDemo(){stopSources();resetAll();mode='demo';$('#b_demo').setAttribute('aria-pressed','true');$('#b_live').setAttribute('aria-pressed','false');
@@ -477,7 +479,7 @@ function drawTyres(){const[c,W,Hh]=size(tyc),m={l:34,r:10,t:10,b:28},pw=W-m.l-m.
 const sec3=ms=>ms>=60000?FMT(ms):(ms/1000).toFixed(3);
 function slow(){if(!$('#m2').hidden)slowCompare();if(!$('#m3').hidden)slowWeather();if(!$('#m4').hidden)slowStrategy();}
 /* everything the Strategy tab shows, as plain data */
-function strategy(){const f=F;if(!f)return null;const left=f.laps-f.lap+1;if(!(f.laps>1)||left<1)return{race:false};
+function strategy(){if(!F)return null;const f=F.lap<1?{...F,lap:1}:F; /* lap 0 = before the start */const left=f.laps-f.lap+1;if(!(f.laps>1)||left<1)return{race:false};
  const loss=pitLoss(),lossNow=loss.v*(f.sc===1?.5:f.sc===2?.6:1),tr=wearTrend(),fit=R.sets.find(s=>s[5]),cur=f.cmp,degs={};[16,17,18].forEach(c=>degs[c]=degOf(c));
  const mine=HI[R.me]?HI[R.me].stints.map(s=>s[1]):[cur],dry=new Set(mine.filter(c=>c>=16)),needOther=f.laps>=10&&dry.size<2&&!mine.some(c=>c===7||c===8);
  const curLife=tr?Math.floor((WEAR_LIMIT-tr.c)/tr.m-f.lap):fit?fit[3]:99,sent=R.sets.some(s=>s[4]);
@@ -498,7 +500,34 @@ function planText(S){const f=S.f,b=S.list[0],lapAt=n=>f.lap+n-1,many=c=>CN[c]+'s
  else if(b.n.length===1){head='No more stops';why='Your tyres should last the '+S.left+' laps to the finish.';}
  else{const w=b.win.map(lapAt);head=b.n[0]===1&&w[0]===w[1]?'Pit this lap for '+many(b.seq[1]):'Pit at the end of lap '+lapAt(b.n[0])+' for '+many(b.seq[1]);why=(w[0]===w[1]?'Stopping on any other lap costs more than a second.':'Any lap from '+w[0]+' to '+w[1]+' costs less than a second extra.')+(b.n.length===3?' Then pit again on lap '+lapAt(b.n[0]+b.n[1])+' for '+many(b.seq[2])+'.':'');}
  return[head,why];}
-function slowStrategy(){const S=strategy(),ids=['#pitnow','#riv','#stints'];if(!S||!S.race){$('#plan').innerHTML='<div class="msg">'+(S?'Strategy starts in a race. This session has no race distance.':'Waiting for game data.')+'</div>';ids.forEach(q=>$(q).innerHTML='');return;}
+/* ---------------- before the race: the game sends nothing in its menus, so you pick the race ----------------
+   game track number: name, laps of the full race, km, and its page on Sim Racing Setup. Setups are only linked: that site does not allow copying them. */
+const GP={3:['Bahrain',57,5.412,'bahrain'],29:['Saudi Arabia',50,6.174,'saudi-arabian'],0:['Australia',58,5.278,'australian'],13:['Japan',53,5.807,'japanese'],2:['China',56,5.451,'china'],30:['Miami',57,5.412,'miami'],27:['Imola',63,4.909,'imola'],5:['Monaco',78,3.337,'monaco'],6:['Canada',70,4.361,'canadian'],4:['Spain',66,4.657,'spanish'],17:['Austria',71,4.318,'austrian'],7:['Britain',52,5.891,'british'],9:['Hungary',70,4.381,'hungarian'],10:['Belgium',44,7.004,'belgium'],26:['Netherlands',72,4.259,'netherlands'],11:['Italy (Monza)',53,5.793,'italian'],20:['Azerbaijan',51,6.003,'azerbaijan'],12:['Singapore',62,4.94,'singapore'],15:['United States (Texas)',56,5.513,'united-states'],19:['Mexico',71,4.304,'mexican'],16:['Brazil',71,4.309,'brazilian'],31:['Las Vegas',50,6.201,'las-vegas'],32:['Qatar',57,5.419,'qatar'],14:['Abu Dhabi',58,5.281,'abu-dhabi'],28:['Portugal',66,4.653,'portugal']};
+/* tyre life in km and ms a lap slower than softs, as the game gave them in a 17 lap race in Spain.
+   shortcut: other tracks use these until you have raced there, and the race length is ignored. Save per length if plans turn out wrong. */
+const TY0={16:[60,0],17:[98,530],18:[154,1290]};
+/* the game's own numbers for unused sets, kept per track for the next race there: {compound: [laps, ms slower than softs]} */
+function saveSets(f){if(!(f.laps>1)||!GP[f.track])return;const o={};for(const c of[16,17,18]){const s=R.sets.find(s=>s[0]===c&&s[1]===0&&s[3]>0);if(!s)return;o[c]=[s[3],s[4]];}
+ if(o[16][1]===o[18][1])return;const b=o[16][1];for(const c in o)o[c][1]-=b;const k='tyres_'+f.track,v=JSON.stringify(o);if(localStorage.getItem(k)!==v)localStorage.setItem(k,v);}
+function preRace({track,len,wx},own){const[name,full,km]=GP[track],n=/%/.test(len)?Math.ceil(full*parseInt(len)/100):+len,wet=wx==='light'||wx==='heavy';
+ /* 80% of the game's tyre life keeps the most worn tyre near the wear limit */
+ const opts=[16,17,18].map(c=>({cmp:c,n:2,deg:DEG0[c],life:Math.max(1,Math.floor((own?own[c][0]:TY0[c][0]/km)*.8)),delta:own?own[c][1]:TY0[c][1]}));
+ const list=wet?[]:opts.flatMap(o=>plans({left:n,cur:o,opts,loss:PIT_LOSS,lossNow:PIT_LOSS,needOther:n>=10})).sort((a,b)=>a.t-b.t),b=list[0];
+ let head,why;if(wet){head='Start on '+(wx==='heavy'?'full wets':'intermediates');why='Change to '+(wx==='heavy'?'intermediates when the rain eases':'slicks when a dry line appears')+'. The right lap depends on grip, so listen for my calls in the race.';}
+ else if(!b){head='No plan within two stops';why='The tyres do not last this distance.';}
+ else{const[w0,w1]=b.win;head='Start on '+CN[b.seq[0]]+'s'+(b.n.length>1?', pit at the end of lap '+b.n[0]+' for '+CN[b.seq[1]]+'s':', no stop')+(b.n.length>2?', then on lap '+(b.n[0]+b.n[1])+' for '+CN[b.seq[2]]+'s':'');
+  why=(b.n.length>1&&w0!==w1?'Any first stop from lap '+w0+' to '+w1+' costs less than a second extra. ':'')+(wx==='later'?'If rain comes before your stop, stay out until it is wet enough for intermediates, so one stop does both jobs.':'');}
+ return{name,n,head,why,list,own:!!own};}
+{const a=preRace({track:4,len:'25%',wx:'dry'}),b=preRace({track:4,len:'100%',wx:'dry'}),c=preRace({track:4,len:'5',wx:'dry'}),d=preRace({track:4,len:'25%',wx:'heavy'});
+ console.assert(a.n===17&&a.list[0].n.reduce((x,y)=>x+y)===17&&new Set(a.list[0].seq).size>1&&b.list[0].n.length===3&&c.head==='Start on softs, no stop'&&d.head==='Start on full wets'&&Object.keys(GP).every(t=>preRace({track:t,len:'25%',wx:'dry'}).list.length),'pre-race self-check',a,b,c,d);}
+/* the race you picked, until data from a live race arrives */
+let PRE=null;const pre=()=>PRE&&(!F||PRE.at>F.ts||!strategy().race)?preRace(PRE,JSON.parse(localStorage.getItem('tyres_'+PRE.track))):null;
+const preText=p=>p.name+', '+p.n+' laps. '+p.head+'. '+p.why,setupUrl=t=>'https://simracingsetup.com/setups/f1-24/'+GP[t][3]+'-gp-setups/';
+{const s=$('#p_track');s.append(...Object.entries(GP).sort((a,b)=>a[1][0].localeCompare(b[1][0])).map(([k,g])=>new Option(g[0],k)));const o=JSON.parse(localStorage.getItem('pre'))||{track:4,len:'25%',wx:'dry'};s.value=o.track;$('#p_len').value=o.len;$('#p_wx').value=o.wx;
+ $('#pre').onsubmit=e=>{e.preventDefault();PRE={track:s.value,len:$('#p_len').value,wx:$('#p_wx').value};localStorage.setItem('pre',JSON.stringify(PRE));PRE.at=now();slowStrategy();};}
+function slowPre(p){$('#plan').innerHTML='<b>'+p.head+'</b><p>'+p.why+'</p>'+(p.list.length?'<table class="cmp num"><thead><tr><th>Plan for '+p.n+' laps</th><th>Pit on lap</th><th>Slower by</th></tr></thead><tbody>'+p.list.slice(0,6).map(q=>'<tr><td>'+q.seq.map(c=>CN[c]).join(', ')+'</td><td>'+(q.n.length>1?q.n[0]+(q.n.length>2?' and '+(q.n[0]+q.n[1]):''):'none')+'</td><td>'+(q===p.list[0]?'fastest':((q.t-p.list[0].t)/1000).toFixed(1)+' s')+'</td></tr>').join('')+'</tbody></table>':'')
+ +'<p><a style="color:var(--blu)" href="'+setupUrl(PRE.track)+'" target="_blank" rel="noopener">Setups for '+p.name+' on Sim Racing Setup</a></p><p class="u">'+(p.own?'Tyre life and pace come from your last race here.':'Tyre life is estimated from another track. Race here once and your own numbers are used.')+' Tyre fade and the '+PIT_LOSS+' s pit stop are assumed.</p>';}
+function slowStrategy(){const S=strategy(),ids=['#pitnow','#riv','#stints'],p=pre();$('#pre').hidden=!!S&&S.race&&!oldData();if(p){slowPre(p);ids.forEach(q=>$(q).innerHTML='');return;}if(!S||!S.race){$('#plan').innerHTML='<div class="msg">'+(S?'Strategy starts in a race. This session has no race distance.':'No game data. Pick your next race above for a plan.')+'</div>';ids.forEach(q=>$(q).innerHTML='');return;}
  const{f,list,loss,next}=S,b=list[0],lapAt=n=>f.lap+n-1,[head,why]=planText(S);
  $('#plan').innerHTML='<b>'+head+'</b><p>'+why+'</p>'+(f.sc===1||f.sc===2?'<p>The safety car is out: a stop now costs about '+S.lossNow.toFixed(0)+' s instead of '+loss.v.toFixed(0)+' s.</p>':'')+(!S.wet&&next&&next.l0!=null&&next.l0<S.left?'<p>Rain is expected in '+next.l0+' to '+next.l1+' laps. This plan assumes a dry race, so check the Weather tab before you stop.</p>':'')+
   (list.length?'<table class="cmp num"><thead><tr><th>Plan</th><th>Pit on lap</th><th>Window</th><th>Slower by</th></tr></thead><tbody>'+list.slice(0,6).map(p=>{let l=f.lap-1;const at=p.n.slice(0,-1).map(n=>l+=n);return'<tr><td>'+p.seq.map(c=>CN[c]).join(', ')+'</td><td>'+(at.join(' and ')||'none')+'</td><td>'+(at.length?p.win.map(lapAt).join(' to '):'--')+'</td><td>'+(p===b?'fastest':((p.t-b.t)/1000).toFixed(1)+' s')+'</td></tr>';}).join('')+'</tbody></table>':'')+
@@ -632,32 +661,63 @@ const BRIEF={
  laps(S){return S.race?'Lap '+F.lap+' of '+F.laps+', '+laps(S.left)+' to go counting this one.':'You are on lap '+F.lap+'.';}};
 /* first match wins, so the more specific questions come first */
 const INTENT=[[/\b(rejoin|come out|traffic)\b/,'rejoin'],[/\b(box|pit|pitting|stop|strategy|plan)\b/,'pit'],[/\b(rain|raining|weather|wet|dry|radar|forecast)\b/,'rain'],[/\b(safety car|vsc)\b/,'safety'],[/\b(damage|wings?|engine)\b/,'damage'],[/\b(battery|ers|deploy)\b/,'battery'],[/\bfuel\b/,'fuel'],[/\b(tyres?|tires?|wear|grip)\b/,'tyres'],
- [/\b(los(e|ing)|slow|slower|improve|faster|quicker|gain)\b/,'losing'],[/\b(gaps?|ahead|behind|position|undercut|who)\b/,'gaps'],[/\b(pace|lap ?times?|last lap|best lap)\b/,'pace'],[/\blaps?\b/,'laps']];
+ [/\b(los(e|ing)|slow|slower|improve|faster|quicker|gain)\b/,'losing'],[/\b(gaps?|ahead|behind|front|far|distance|leader|position|undercut|who)\b/,'gaps'],[/\b(pace|lap ?times?|last lap|best lap)\b/,'pace'],[/\blaps?\b/,'laps']];
 const route=q=>(INTENT.find(([r])=>r.test(q))||[])[1];
 console.assert(route('should i box now')==='pit'&&route('where do i come out if i pit')==='rejoin'&&route('when will it rain')==='rain'&&route('gap behind')==='gaps'&&route('where am i losing time')==='losing'&&route('how many laps left')==='laps'&&route('tell me a joke')===undefined,'question self-check');
+/* which driver a question is about. The game sends surnames only, and speech typing often misspells them */
+const CALL={max:'verstappen',sergio:'perez',checo:'perez',lewis:'hamilton',george:'russell',charles:'leclerc',clerc:'leclerc',clerk:'leclerc',carlos:'sainz',signs:'sainz',science:'sainz',lando:'norris',oscar:'piastri',fernando:'alonso',lance:'stroll',pierre:'gasly',esteban:'ocon',alex:'albon',logan:'sargeant',yuki:'tsunoda',daniel:'ricciardo',valtteri:'bottas',guanyu:'zhou',joe:'zhou',kevin:'magnussen',nico:'hulkenberg'};
+const typos=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q;}return p[b.length];};
+console.assert(typos('hulkenburg','hulkenberg')===1&&typos('ricardo','ricciardo')===2&&typos('corners','norris')>2,'typo self-check');
+function whoIs(q){const w=q.split(/[^a-z0-9]+/),words=w.concat(w.map(x=>CALL[x]).filter(Boolean)),cs=onTrack().filter(a=>a[0]!==R.me),me=R.cars.find(a=>a[0]===R.me),parts=a=>plain(nameOf(a[0])).split(/[^a-z0-9]+/).filter(n=>n.length>2&&n!=='car');
+ const by=f=>cs.find(a=>parts(a).some(f)),at=p=>cs.find(a=>a[1]===p),m=q.match(/\bp ?(\d+)\b/),c=q.match(/\b(?:car|guy|driver|one|man|person) (?:in )?(front|ahead|behind)\b/);
+ return by(n=>words.includes(n))||by(n=>n.length>4&&words.some(x=>x.length>4&&typos(x,n)<=(n.length>6?2:1)))||(/\bleader\b/.test(q)?at(1):m?at(+m[1]):c&&me?at(me[1]+(c[1]==='behind'?1:-1)):null)||null;}
+/* only what was asked about that driver: the gap, the pace, or everything */
+function rivalAnswer(a,q,S){const i=a[0],n=nm(i),me=R.cars.find(x=>x[0]===R.me),line=()=>rivalLine(S.rivals.find(x=>x.i===i));if(!me)return'I have no timing for your car yet.';
+ const diff=ms=>Math.abs(ms/1000).toFixed(2)+' seconds '+(ms<0?'faster':'slower')+' than you';
+ const gap=()=>{const apart=a[2]-me[2]+(a[3]-me[3])/(F.len||1),t=(a[19]-me[19])/1000;return n+' is '+(Math.abs(apart)>=1?laps(Math.floor(Math.abs(apart))):sec(t))+((Math.abs(apart)>=1?apart>0:t<0)?' ahead of':' behind')+' you, in P'+a[1]+'.';};
+ const pace=()=>{const o=[],L=Math.min(a[2],me[2])-1,lapOf=x=>x[2]-1===L&&x[5]>0?x[5]:HI[x[0]]&&HI[x[0]].laps[L-1]||0,x=lapOf(a),y=lapOf(me),r=S.race&&S.rivals.find(z=>z.i===i),b=timesOf(i),c=timesOf(R.me);
+  /* the last lap both have finished, so the same lap is compared when one of you has just crossed the line */
+  if(S.race&&L>0&&x>0&&y>0){const pit=[[i,n],[R.me,'You']].filter(([k])=>HI[k]&&HI[k].stints.some(([e])=>e===L||e===L-1)).map(([,w])=>w+' made a pit stop around then.');o.push('On lap '+L+' '+n+' was '+diff(x-y)+'.',...pit);}
+  if(r&&r.d!=null)o.push('Over the last three clean laps, '+diff(r.d*1000)+' on average.');
+  if(b&&c&&(!o.length||/\b(best|fastest)\b/.test(q)))o.unshift('On best laps '+n+' is '+diff(b.t-c.t)+'.');
+  return o.join(' ')||'I need a finished lap from you and '+n+' first.';};
+ if(S.race&&/\b(how far|gap|distance)\b/.test(q))return gap();
+ if(/\b(catch|catching|closing)\b/.test(q)&&S.race)return gap()+' '+pace();
+ if(!S.race||/\b(fast|faster|fastest|quick|quicker|slow|slower|pace|times?|laps?|best|gain|gaining|losing|lose)\b/.test(q))return pace();
+ return/\b(ahead|behind|front|close|far)\b/.test(q)?gap():line();}
+const SETUP=/\bset[ -]?ups?\b/i;
 /* the answer from data, or null when no topic or driver is recognised */
-function fromData(q){q=plain(q);const S=strategy(),w=weather(),words=q.split(/[^a-z0-9]+/);
- const who=S.race&&S.rivals.find(a=>a.i!==R.me&&plain(a.name).length>2&&plain(a.name).split(/[^a-z0-9]+/).some(n=>n.length>2&&words.includes(n)));if(who)return rivalLine(who);
+function fromData(q){q=plain(q);const p=pre(),t=route(q);
+ if(SETUP.test(q))return'I do not have setup numbers. Pick your track on the Strategy tab and open the setups link there.';
+ if(p&&/^(pit|tyres|laps)$/.test(t))return preText(p);
+ if(!F)return t==='pit'||t==='tyres'?'The game sends nothing in its menus. Pick your next race on the Strategy tab and I will give you a plan.':null;
+ const S=strategy(),w=weather();
+ const who=whoIs(q);if(who)return rivalAnswer(who,q,S);
+ if(/\bhow much (faster|slower|quicker)\b|\b(is|was|are|were)\b.*\b(faster|slower|quicker)\b/.test(q))return'I did not catch which driver. Ask again with the surname.';
  const k=route(q);return k?BRIEF[k](S,w):null;}
-function facts(){const S=strategy(),w=weather();return Object.values(BRIEF).map(b=>b(S,w)).concat(S.race?S.rivals.filter(a=>a.i!==R.me).map(a=>rivalLine(a)):[]).filter((x,i,a)=>a.indexOf(x)===i).join('\n');}
+function facts(){const p=pre();if(p)return'The race has not started. Plan for the next race: '+preText(p);if(!F)return'None. The game sends no data in its menus, so there are no live numbers.';const S=strategy(),w=weather();return Object.values(BRIEF).map(b=>b(S,w)).concat(S.race?S.rivals.filter(a=>a.i!==R.me).map(a=>rivalLine(a)):[]).filter((x,i,a)=>a.indexOf(x)===i).join('\n');}
 const TALK=[]; /* last questions and answers, so the model can follow a conversation */
 function log(who,text,note){const l=$('#e_log'),d=document.createElement('div');d.className='m '+(who==='You'?'you':'');const b=document.createElement('b'),p=document.createElement('span'),s=document.createElement('i');b.textContent=who;p.textContent=text;s.textContent=note||'';d.append(b,p,s);l.append(d);while(l.children.length>100)l.firstChild.remove();l.scrollTop=l.scrollHeight;}
 const voices=()=>window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^en\b/i.test(v.lang)):[];
 /* default voice: a British man in Edge, Chrome or Windows, else a male Windows voice */
 const calm=all=>[/Ryan/,/UK English Male/,/George/,/Microsoft Mark/].map(n=>all.find(v=>n.test(v.name))).find(Boolean);
-function say(t){if(!$('#e_say').checked||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t.replace(/(\d) s\b/g,'$1 seconds').replace(/\bP(\d)/g,'P $1'));u.lang='en-GB';const all=voices(),v=all.find(v=>v.voiceURI===$('#e_voice').value)||calm(all);if(v){u.voice=v;u.lang=v.lang;}u.rate=1;u.pitch=.95;speechSynthesis.speak(u);}
+function say(t){if(!$('#e_say').checked||!window.speechSynthesis)return;if(radioOpen()){setTimeout(()=>say(t),500);return;} /* an answer waits until you have finished talking */
+ const u=new SpeechSynthesisUtterance(t.replace(/(\d) s\b/g,'$1 seconds').replace(/\bP(\d)/g,'P $1'));u.lang='en-GB';const all=voices(),v=all.find(v=>v.voiceURI===$('#e_voice').value)||calm(all);if(v){u.voice=v;u.lang=v.lang;}u.rate=1;u.pitch=.95;speechSynthesis.speak(u);}
 function reply(text,note){log('Engineer',text,note);say(text);}
 async function askModel(q){const r=await fetch(BRIDGE+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(45000),body:JSON.stringify([
-  {role:'system',content:'You are my Formula 1 race engineer, talking to me on the radio while I race in the game F1 24. Answer in one or two short, plain sentences. Sound like an experienced British race engineer: calm, dry and direct, with no cheering, filler or exclamation marks. Take every number and driver from the facts below. If the facts do not cover the question, say you do not have that data. Never invent race data. For real-world results, seasons or statistics, say you only know this race.\n\nFacts right now:\n'+facts()},...TALK.slice(-6),{role:'user',content:q}])});
+  {role:'system',content:'You are my Formula 1 race engineer, talking to me on the radio while I race in the game F1 24. Answer in one or two short, plain sentences. Sound like an experienced British race engineer: calm, dry and direct, with no cheering, filler or exclamation marks. Take every number and driver from the facts below. If the facts do not cover the question, say you do not have that data. Never invent race data. For real-world results, seasons or statistics, say you only know this race.'+(F||pre()?'':' There is no live data yet, so you may give general Formula 1 strategy advice. Say it is general advice and give no numbers.')+'\n\nFacts '+(F&&!pre()&&oldData()?'from the last data received, '+oldData()+' ago:':'right now:')+'\n'+facts()},...TALK.slice(-6),{role:'user',content:q}])});
  if(!r.ok)throw Error(r.status===404?'model':'offline');const t=(await r.json()).message.content.trim();if(!t)throw Error('empty');return t;}
-async function ask(q){q=q.trim();if(!q)return;log('You',q);if(!F){reply('I have no data from the game yet.');return;}
- const data=fromData(q);let a=data,note='from your race data';
- if(!data||q.split(/\s+/).length>7||/^(why|what if|explain)\b/i.test(q)){$('#e_state').textContent='Thinking...';
+/* how old the data is, once the game has stopped sending: it does in the garage, in menus and when paused */
+function oldData(){const s=now()-F.ts;return s<10?'':s<90?Math.round(s)+' seconds':Math.round(s/60)+' minutes';}
+async function ask(q){q=q.trim();if(!q)return;log('You',q);
+ const data=fromData(q),p=pre(),old=F&&!p&&oldData();let a=data,note='from your race data';
+ if(!data||!SETUP.test(q)&&!whoIs(plain(q))&&!/^(gaps|pace|losing)$/.test(route(plain(q)))&&q.split(/\s+/).length>7||/^(why|what if|explain)\b/i.test(q)){$('#e_state').textContent='Thinking...';
   try{a=await askModel(q);note='local AI model';$('#e_state').textContent='';}
-  catch(e){$('#e_state').textContent=e.name==='TimeoutError'?'The AI model is still loading. Try again in a minute.':e.message==='model'?'Ollama is running, but the model is not downloaded.':'The local AI model is not answering, so only race-data answers work.';note=data?note:'';a=data||'I can only answer that with the local AI model, and it is not ready. Ask me about pit stops, tyres, fuel, gaps, rain, damage, battery, pace or any driver.';}}
- TALK.push({role:'user',content:q},{role:'assistant',content:a});if(TALK.length>6)TALK.splice(0,2);reply(a,note);}
+  catch(e){$('#e_state').textContent=e.name==='TimeoutError'?'The AI model is still loading. Try again in a minute.':e.message==='model'?'Ollama is running, but the model is not downloaded.':'The local AI model is not answering, so only race-data answers work.';note=data?note:'';a=data||(F?'':'I have no data from the game yet. ')+'I can only answer that with the local AI model, and it is not ready. Ask me about pit stops, tyres, fuel, gaps, rain, damage, battery, pace or any driver.';}}
+ TALK.push({role:'user',content:q},{role:'assistant',content:a});if(TALK.length>6)TALK.splice(0,2);reply((!F&&!p&&!data?'No live data, so this is general advice. ':old&&!SETUP.test(q)?'Going by data from '+old+' ago. ':'')+a,note);}
 /* radio calls: spoken when something becomes true, at most once every 3 laps each */
-function radio(){if(!F)return;const S=strategy(),w=weather(),f=F,E=[];
+function radio(){if(!F||radioOpen())return; /* never talk over your question; the call comes after it */
+ const S=strategy(),w=weather(),f=F,E=[];
  E.push(['sc',f.sc===1,BRIEF.safety(S)],['vsc',f.sc===2,'Virtual safety car. Watch your delta.'],['green',f.sc===0,'Safety car is in. Green flag.'],['wet',w.wet,'It is raining. '+w.head+'.'],['dry',!w.wet,'The rain has stopped. '+w.head+'.'],['wing',Math.max(f.wFL,f.wFR)>=20,BRIEF.damage()]);
  if(S.race){const a=near(S,-1),b=near(S,1),p=S.list[0];
   E.push(['box',/^Pit now/.test(w.head)||!!p&&p.n.length>1&&p.n[0]===1,'Box, box. '+BRIEF.pit(S,w)],['rain',!w.wet&&!!w.next&&w.next.l1!=null&&w.next.l1<=5&&w.next.l0<S.left,BRIEF.rain(S,w)],['fuel',S.fuelSpare!=null&&S.fuelSpare<-.2,BRIEF.fuel(S)],['tyres',S.curLife<=2&&S.left>S.curLife,BRIEF.tyres(S)],
@@ -673,32 +733,37 @@ function fillVoices(){const s=$('#e_voice');s.replaceChildren(new Option('Race e
 fillVoices();if(window.speechSynthesis)speechSynthesis.addEventListener('voiceschanged',fillVoices);
 $('#e_voice').onchange=e=>{localStorage.setItem('voice',e.target.value);if(window.speechSynthesis)speechSynthesis.cancel();say('Radio check. Box this lap, box box.');};
 $('#e_say').onchange=e=>{if(!e.target.checked&&window.speechSynthesis)speechSynthesis.cancel();};
-/* hands-free voice. question(): what to ask, '' for "Engineer" alone, null for speech that is not for the engineer.
-   open = the button was just clicked or "Engineer" was just said; talked = the engineer's own voice may be in it */
-function question(t,open,talked){const m=t.match(/\bengineer(?:s|ing)?\b[\s,.?!]*(.*)/i);return m?m[1].trim():open&&!talked?t.trim():null;}
-console.assert(question('Engineer, fuel',false,true)==='fuel'&&question('engineer',false,false)===''&&question('my fuel',true,false)==='my fuel'&&question('my fuel',false,false)===null&&question('my fuel',true,true)===null,'voice self-check');
-{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#e_mic');let on=false,rec=null;const set=(v,t)=>{on=v;b.setAttribute('aria-pressed',v);b.textContent=v?'Stop listening':'Start listening';$('#e_heard').textContent=t;};
- let said='',last=-1,sent=-1,talked=false,open=0,timer;
- const flush=()=>{clearTimeout(timer);if(!said)return;const t=said,q=question(t,Date.now()<open,talked);said='';sent=last;talked=false;
-  if(q===null){$('#e_heard').textContent='Heard: '+t+' (start with "Engineer" to ask)';return;}
-  if(window.speechSynthesis)speechSynthesis.cancel();
-  if(!q){open=Date.now()+10000;$('#e_heard').textContent='Go ahead, I am listening.';return;}
-  open=0;$('#e_heard').textContent='Sent: '+q;ask(q);};
- if(!isSecureContext){b.disabled=true;$('#e_heard').textContent='Browsers only allow the microphone on this PC (localhost) or on the https website. Type your question here instead.';}
- else if(!SR){b.disabled=true;$('#e_heard').textContent='This browser has no speech recognition. Use Chrome or Edge, or type.';}
- else b.onclick=()=>{if(on){set(false,'');rec.stop();return;}rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang='en-US';sent=-1;open=Date.now()+15000;set(true,'Ask your question now. After that, start each one with "Engineer".');
-  /* browsers split a sentence or never mark it finished, so join what is not sent yet and send it after a pause.
-     shortcut: other people talking nearby delays sending, add a time limit if that happens */
-  rec.onresult=e=>{const n=e.results.length-1;if(n<=sent)return;said=[...e.results].slice(sent+1).map(x=>x[0].transcript.trim()).join(' ');last=n;talked=talked||!!window.speechSynthesis&&speechSynthesis.speaking;
-   $('#e_heard').textContent='Heard: '+said+' …';clearTimeout(timer);timer=setTimeout(flush,1500);};
-  rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return; /* normal: it starts again by itself */
-   set(false,e.error==='not-allowed'||e.error==='audio-capture'?'The microphone is blocked or missing. Allow it in the browser and try again.':'This browser could not reach its speech service ('+e.error+'). Open this page in Chrome or Edge, check the internet connection, and try again.');};
-  rec.onend=()=>{flush();sent=-1;if(on)setTimeout(()=>{if(on)rec.start();},300);};rec.start();};}
+/* push to talk: the microphone is only on between a press and your question. A second press while you speak sends it at once. */
+/* talk(): the wheel button mapped to UDP Action 1 was pressed */
+let lastPress,talk=()=>{},radioOpen=()=>false,ac;
+/* keeps the screen on while this page is visible: Windows stops the microphone and voice when it turns the screen off */
+function stayAwake(){if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request('screen').catch(()=>{});}
+stayAwake();document.addEventListener('visibilitychange',stayAwake);
+function beep(hz=1000){ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.12);}
+{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#e_mic'),heard=t=>{$('#e_heard').textContent=t;};
+ let rec=null,said='',open=false,tone=false,timer,late; /* tone = pressed, but the microphone is not ready yet */
+ const show=()=>{b.setAttribute('aria-pressed',open);b.textContent=open?'Listening...':'Talk';};
+ const close=t=>{const r=rec;rec=null;said='';open=tone=false;clearTimeout(timer);clearTimeout(late);if(r)r.abort();show();heard(t);};
+ const send=()=>{const q=said.replace(/^(hey |ok )?engineer\b[\s,.?!]*/i,'').trim();close(q?'Sent: '+q:'I heard nothing. Press the button again.');if(q)ask(q);};
+ radioOpen=()=>open;
+ if(!isSecureContext){b.disabled=true;heard('Browsers only allow the microphone on this PC (localhost) or on the https website. Type your question here instead.');}
+ else if(!SR){b.disabled=true;heard('This browser has no speech recognition. Use Chrome or Edge, or type.');}
+ else{talk=()=>{if(said){send();return;}if(window.speechSynthesis)speechSynthesis.cancel();close('Button pressed. Wait for the beep.');open=tone=true;show();listen();
+   late=setTimeout(()=>{beep(300);close('The microphone did not start. Press the button again.');},4000);};
+  b.onclick=()=>{if(open&&!said)close('');else talk();};}
+ /* a new recogniser each time: one that has run for minutes can go deaf without saying so */
+ function listen(){const r=rec=new SR();r.continuous=true;r.interimResults=true;r.lang='en-US';
+  r.onaudiostart=()=>{if(r!==rec||!tone)return;tone=false;clearTimeout(late);heard('Radio open. Ask your question.');beep();late=setTimeout(()=>{if(!said)close('I heard nothing. Press the button again.');},15000);};
+  /* shortcut: other people talking nearby delays sending, add a time limit if that happens */
+  r.onresult=e=>{if(r!==rec)return;said=[...e.results].map(x=>x[0].transcript.trim()).join(' ');heard('Heard: '+said+' …');clearTimeout(timer);timer=setTimeout(send,1500);};
+  r.onerror=e=>{if(r!==rec||e.error==='no-speech'||e.error==='aborted')return; /* normal: it starts again by itself */
+   beep(300);close(e.error==='not-allowed'||e.error==='audio-capture'?'The microphone is blocked or missing. Allow it in the browser and try again.':'This browser could not reach its speech service ('+e.error+'). Open this page in Chrome or Edge, check the internet connection, and try again.');};
+  r.onend=()=>{if(r!==rec)return;if(said)send();else setTimeout(()=>{if(r===rec)listen();},300);};r.start();}}
 /* ---------------- loop ---------------- */
 let lastRadio=0,lastRate=0,lastFrame=0;
 function loop(){const t=now(),tEnd=paused?pausedAt:t;
  if(t-lastRate>=1){rate=rateN/(t-lastRate);rateN=0;lastRate=t;if($('#m1').hidden&&!paused)slow();$('#rate').textContent=rate.toFixed(0)+' Hz';$('#cnt').textContent=total+' frames';
-  if(mode==='live'&&total>0){const stale=t-(H.length?H[H.length-1].ts:0)>2;setStatus(stale?'No game data for 2 s. Is the game paused or UDP telemetry off?':'Live from F1 24 via bridge','ok'+(stale?'':''),stale?'Signal lost':'Live');if(stale)$('#pill').className='pill wait';}}
+  if(mode==='live'&&total>0){const stale=t-(H.length?H[H.length-1].ts:0)>2;setStatus(stale?'The game is not sending data. That is normal in the garage, in menus and when paused. The engineer uses the last data received.':'Live from F1 24 via bridge','ok'+(stale?'':''),stale?'Signal lost':'Live');if(stale)$('#pill').className='pill wait';}}
  if(!$('#m2').hidden){drawMap();drawTrace();}else if(!$('#m3').hidden){drawRadar();drawTyres();}else if(!$('#m1').hidden){if(H.length)update();[gA,gB,gC,gE].forEach(g=>drawGraph(g,tEnd));drawGG();}
  requestAnimationFrame(loop);}
 connectLive();requestAnimationFrame(loop);
